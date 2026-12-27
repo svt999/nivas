@@ -1,0 +1,87 @@
+import { Redirect, Stack, usePathname, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+import { Snackbar } from 'react-native-paper';
+
+import { AppTopBar } from '@/components/AppTopBar';
+import { BottomNav } from '@/components/BottomNav';
+import { CenteredMessage } from '@/components/CenteredMessage';
+import { ScopeSwitcher } from '@/components/ScopeSwitcher';
+import { ScreenContainer } from '@/components/ScreenContainer';
+import { TopBarProvider, useTopBarInfo } from '@/components/TopBarContext';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { useClaimInvitations } from '@/features/invitations/api';
+import { ScopeProvider, useScope } from '@/features/scope/ScopeProvider';
+import { useStyles } from '@/theme/useAppTheme';
+
+export default function SignedInLayout() {
+  const { session, loading, userId } = useAuth();
+  // Join any flats this email was invited to, after sign-in and on session restore (FR-015).
+  useClaimInvitations(session ? userId : null);
+
+  if (loading) return <CenteredMessage loading />;
+  if (!session) return <Redirect href="/sign-in" />;
+
+  return (
+    <ScopeProvider>
+      <TopBarProvider>
+        <SignedInShell />
+      </TopBarProvider>
+    </ScopeProvider>
+  );
+}
+
+/** Top bar, the routed screen in a centred column, and the role's bottom navigation. */
+function SignedInShell() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { options, current, setBlock, notice, clearNotice } = useScope();
+  const info = useTopBarInfo();
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const s = useStyles(() => ({ fill: { flex: 1 } }));
+
+  return (
+    <View style={s.fill}>
+      <AppTopBar
+        apartment={current?.apartmentName}
+        block={current?.blockName}
+        flat={current && !current.isAdmin ? current.ownedFlatNumbers.join(', ') : undefined}
+        month={info.month}
+        title={info.title}
+        greeting={info.greeting}
+        onBack={router.canGoBack() && pathname !== '/' ? () => router.back() : undefined}
+        onSwitchScope={options.length > 1 ? () => setSwitcherOpen(true) : undefined}
+      />
+      <ScreenContainer>
+        <Stack screenOptions={{ headerShown: false }} />
+      </ScreenContainer>
+      {current ? (
+        <BottomNav
+          role={current.isAdmin ? 'admin' : 'owner'}
+          blockId={current.blockId}
+          pathname={pathname}
+          onNavigate={(href) => router.push(href as never)}
+        />
+      ) : null}
+      <ScopeSwitcher
+        visible={switcherOpen}
+        options={options}
+        currentBlockId={current?.blockId}
+        onDismiss={() => setSwitcherOpen(false)}
+        onSelect={(option) => {
+          setSwitcherOpen(false);
+          setBlock(option.blockId);
+          router.replace('/');
+        }}
+      />
+      <Snackbar
+        visible={notice !== null}
+        onDismiss={clearNotice}
+        duration={8000}
+        action={{ label: 'OK', onPress: clearNotice }}
+      >
+        {notice ?? ''}
+      </Snackbar>
+    </View>
+  );
+}

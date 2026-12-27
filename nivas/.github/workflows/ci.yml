@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Database: apply all migrations + seed, then run the pgTAP suite against the real
+      # RLS policies (Principle IX). Docker is available on ubuntu-latest runners.
+      - name: Start local Supabase (database + auth only)
+        run: npx supabase start -x studio,imgproxy,vector,logflare,realtime,storage-api,edge-runtime,supavisor,postgres-meta
+      - name: Database tests (pgTAP)
+        run: npx supabase test db
+
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test -- --ci
+
+      - name: Web build
+        run: npm run build:web
+
+      - name: Stop Supabase
+        if: always()
+        run: npx supabase stop --no-backup

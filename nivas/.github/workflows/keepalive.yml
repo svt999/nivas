@@ -1,0 +1,38 @@
+# Keeps the free Supabase project from pausing after a week without activity (T080).
+# Needs two repository secrets: SUPABASE_URL (https://<project>.supabase.co) and
+# SUPABASE_ANON_KEY (the public anon key). No service-role key is used here.
+name: Keep database awake
+
+on:
+  schedule:
+    - cron: '17 3 * * *' # daily, 08:47 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Query the REST API
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::warning::SUPABASE_URL or SUPABASE_ANON_KEY secret is missing; skipping."
+            exit 0
+          fi
+          # A real database query (RLS returns no rows to anon, which is fine).
+          status=$(curl -s -o /dev/null -w '%{http_code}' \
+            "$SUPABASE_URL/rest/v1/apartments?select=id&limit=1" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY")
+          echo "HTTP $status"
+          # 401/403 still reach Postgres (anon has no grant), which counts as activity.
+          case "$status" in
+            200|401|403|404) exit 0 ;;
+            *) echo "::error::Unexpected status $status"; exit 1 ;;
+          esac

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+build/
+coverage/
+.expo/
+package-lock.json
+specs/
+docs/Apartment_Maintenance_SpecKit_Guide_v3.md
+.specify/
+.claude/

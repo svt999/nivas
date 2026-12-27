@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hybrid UI Prototype - Reference</title>
+<style>
+:root{--navy:#0B1F44;--primary:#0B5CFF;--bg:#F2F5FB;--card:#fff;--text:#0B1F44;--muted:#5D6B85;--line:#E1E7F2;--ok:#166534;--okBg:#DCFCE7;--bad:#BE123C;--badBg:#FFE4E6;--warn:#B45309;--warnBg:#FEF3C7;--iconBg:#EAF1FF}
+@media (prefers-color-scheme:dark){:root{--bg:#0B1220;--card:#141C2E;--text:#E6ECF7;--muted:#97A3BA;--line:#24304A;--iconBg:#1B2A4A;--okBg:#13301F;--ok:#86EFAC;--badBg:#3A1820;--bad:#FDA4AF;--warnBg:#33260C;--warn:#FCD34D}}
+*{box-sizing:border-box}body{margin:0;background:#dde3ee;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:16px;color:var(--text)}
+h1{text-align:center;font-size:20px;color:#0B1F44;margin:18px 0 4px}.sub{text-align:center;color:#5D6B85;font-size:13px;margin-bottom:12px}
+.wrap{display:flex;flex-wrap:wrap;gap:22px;justify-content:center;padding:0 12px 24px}
+.cap{text-align:center;font-size:13px;font-weight:600;color:#5D6B85;margin:6px 0}
+.phone{width:375px;min-height:680px;background:var(--bg);border-radius:30px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.15);display:flex;flex-direction:column}
+.top{background:var(--navy);color:#fff;padding:18px}.top small{opacity:.75;font-size:12px}.top h2{margin:4px 0 0;font-size:21px;font-weight:600}
+.body{padding:16px;display:flex;flex-direction:column;gap:14px;flex:1}
+.hero{background:var(--primary);color:#fff;border-radius:16px;padding:16px}.hero .k{color:#CFE0FF;font-size:13px}.hero .v{font-size:30px;font-weight:700;margin:2px 0}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.tile{background:var(--card);border-radius:16px;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--muted);box-shadow:0 2px 8px rgba(11,31,68,.06)}.tile span{font-size:22px;margin-bottom:4px}
+.card{background:var(--card);border-radius:16px;padding:14px;box-shadow:0 2px 10px rgba(11,31,68,.07)}
+.k{font-size:13px;color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;min-height:48px}.row:last-child{border-bottom:none}.row .grow{flex:1}.row b{white-space:nowrap}
+.ic{width:36px;height:36px;border-radius:12px;background:var(--iconBg);display:inline-flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.chip{font-size:12px;padding:4px 10px;border-radius:999px;font-weight:600;white-space:nowrap}.ok{background:var(--okBg);color:var(--ok)}.bad{background:var(--badBg);color:var(--bad)}.warn{background:var(--warnBg);color:var(--warn)}
+.btn{width:100%;min-height:48px;border:none;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer;background:var(--primary);color:#fff}.btn.o{background:transparent;color:var(--primary);border:1.5px solid var(--primary)}
+.btn:focus-visible,input:focus-visible{outline:3px solid #7FA8FF;outline-offset:2px}
+.nav{display:flex;justify-content:space-around;background:var(--card);border-top:1px solid var(--line);padding:8px 0}.nav div{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--muted);min-width:56px}.nav div span{font-size:20px}.nav .on{color:var(--primary);font-weight:700}
+input{width:100%;min-height:44px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:16px}
+.meta{font-size:12px;color:var(--muted);margin-top:3px}.progress{height:8px;background:var(--line);border-radius:9px;margin-top:10px}.progress span{display:block;height:8px;border-radius:9px;background:#fff}
+.legend{max-width:900px;margin:0 auto 30px;background:#fff;border-radius:14px;padding:16px;font-size:13px;color:#0B1F44}.legend code{background:#EAF1FF;padding:1px 5px;border-radius:5px}
+</style></head><body>
+<h1>Hybrid UI Prototype – design reference</h1><div class="sub">Navy + blue bank-app layout with friendly icons and greeting. Sample data. Dark mode follows device setting.</div>
+<div class="wrap">
+
+<div><div class="cap">1. Owner home</div><div class="phone"><div class="top"><small>Green Meadows · Block A · A-101</small><h2>Namaste, Sai 🙏</h2></div><div class="body">
+<div class="hero"><div class="k">November dues</div><div class="v">₹2,996</div><span class="chip bad" style="background:#fff">Due by 10 Dec</span></div>
+<div class="tiles"><div class="tile"><span>💳</span>Pay</div><div class="tile"><span>🧾</span>Bills</div><div class="tile"><span>💧</span>Water</div><div class="tile"><span>📊</span>Expenses</div></div>
+<div class="card"><div class="row"><span class="ic">💧</span><span class="grow">Water · 15 KL</span><b>₹1,996</b></div><div class="row"><span class="ic">🏠</span><span class="grow">Maintenance</span><b>₹1,000</b></div><div class="row"><span class="ic">🏦</span><span class="grow">Block balance</span><b>₹37,050</b></div></div>
+<div class="card"><div class="row"><span class="ic">🛗</span><span class="grow">Lift AMC renews</span><span class="chip warn">24 days</span></div></div></div>
+<div class="nav"><div class="on"><span>🏠</span>Home</div><div><span>🧾</span>Bills</div><div><span>🏢</span>Block</div><div><span>👤</span>Profile</div></div></div></div>
+
+<div><div class="cap">2. Owner – bill & pay</div><div class="phone"><div class="top"><small>A-101 · November 2026</small><h2>Your bill</h2></div><div class="body">
+<div class="hero"><div class="k">Amount due</div><div class="v">₹2,996</div><div class="k">Readings 45,200 → 60,200 L</div></div>
+<div class="card"><div class="row"><span class="ic">💧</span><span class="grow">15,000 L × ₹133.04/KL</span><b>₹1,996</b></div><div class="row"><span class="ic">🏠</span><span class="grow">Monthly maintenance</span><b>₹1,000</b></div></div>
+<div class="card"><div class="k">Pay to</div><div class="row"><span class="ic">📲</span><span class="grow">UPI ID</span><b>greenmeadows@upi</b></div><div class="row"><span class="ic">🏦</span><span class="grow">A/c · IFSC</span><b>XXXX4521 · ABCD0001234</b></div></div>
+<button class="btn" type="button">Pay ₹2,996 via UPI</button><button class="btn o" type="button">I have paid</button></div>
+<div class="nav"><div><span>🏠</span>Home</div><div class="on"><span>🧾</span>Bills</div><div><span>🏢</span>Block</div><div><span>👤</span>Profile</div></div></div></div>
+
+<div><div class="cap">3. Admin home</div><div class="phone"><div class="top"><small>Green Meadows · Block A · Admin</small><h2>Namaste, Sai 🙏</h2></div><div class="body">
+<div class="hero"><div class="k">Closing balance · November</div><div class="v">₹37,050</div><div class="k">Collected ₹48,200 of ₹62,480</div><div class="progress"><span style="width:77%"></span></div></div>
+<div class="tiles"><div class="tile"><span>📝</span>Readings</div><div class="tile"><span>🚚</span>Tankers</div><div class="tile"><span>💸</span>Expense</div><div class="tile"><span>✅</span>Verify</div></div>
+<div class="card"><div class="row"><span class="ic">⏳</span><span class="grow">Pending · 5 flats</span><span class="chip bad">₹14,280</span></div><div class="row"><span class="ic">✅</span><span class="grow">Payments to verify</span><span class="chip ok">3</span></div><div class="row"><span class="ic">💧</span><span class="grow">Water gap</span><span class="chip warn">12 KL</span></div></div>
+<button class="btn" type="button">Close November</button></div>
+<div class="nav"><div class="on"><span>🏠</span>Home</div><div><span>🏢</span>Flats</div><div><span>📈</span>Reports</div><div><span>⚙️</span>Settings</div></div></div></div>
+
+<div><div class="cap">4. Admin – meter readings</div><div class="phone"><div class="top"><small>Block A · November 2026</small><h2>Meter readings</h2></div><div class="body">
+<div class="hero"><div class="k">Rate this month</div><div class="v">₹133.04 / KL</div><div class="k">12 of 20 flats entered</div></div>
+<div class="card"><div class="row"><span class="ic">🏠</span><span class="grow"><b>A-101</b><div class="meta">Prev 45,200 L</div><input value="60200" aria-label="A-101 current reading"><div class="meta">15,000 L · bill <b>₹2,996</b></div></span></div>
+<div class="row"><span class="ic">🏠</span><span class="grow"><b>A-102</b> <span class="chip warn">Rollover</span><div class="meta">Prev 92,500 L</div><input value="07500" aria-label="A-102 current reading"><div class="meta">15,000 L · bill <b>₹2,996</b></div></span></div>
+<div class="row"><span class="ic">🏠</span><span class="grow"><b>A-103</b><div class="meta">Prev 31,050 L</div><input placeholder="Enter reading" aria-label="A-103 current reading"></span></div></div>
+<button class="btn" type="button">Generate bills</button></div>
+<div class="nav"><div class="on"><span>🏠</span>Home</div><div><span>🏢</span>Flats</div><div><span>📈</span>Reports</div><div><span>⚙️</span>Settings</div></div></div></div>
+
+<div><div class="cap">5. Admin – tanker entries</div><div class="phone"><div class="top"><small>Block A · November 2026</small><h2>Water tankers</h2></div><div class="body">
+<div class="hero"><div class="k">23 tankers · 230 KL</div><div class="v">₹30,600</div><div class="k">Avg ₹1,330.43 / tanker · ₹133.04 / KL</div></div>
+<div class="card"><div class="row"><span class="ic">🚚</span><span class="grow">03 Nov · 5 × ₹1,400</span><b>₹7,000</b></div><div class="row"><span class="ic">🚚</span><span class="grow">08 Nov · 5 × ₹1,400</span><b>₹7,000</b></div><div class="row"><span class="ic">🚚</span><span class="grow">14 Nov · 5 × ₹1,400</span><b>₹7,000</b></div><div class="row"><span class="ic">🚚</span><span class="grow">19 Nov · 8 × ₹1,200 <div class="meta">Other vendor</div></span><b>₹9,600</b></div></div>
+<button class="btn" type="button">+ Add delivery</button></div>
+<div class="nav"><div class="on"><span>🏠</span>Home</div><div><span>🏢</span>Flats</div><div><span>📈</span>Reports</div><div><span>⚙️</span>Settings</div></div></div></div>
+
+<div><div class="cap">6. Admin – expenses & AMC</div><div class="phone"><div class="top"><small>Block A · November 2026</small><h2>Expenses</h2></div><div class="body">
+<div class="hero"><div class="k">Total spent</div><div class="v">₹52,350</div></div>
+<div class="card"><div class="row"><span class="ic">🚚</span><span class="grow">Water tankers</span><b>₹30,600</b></div><div class="row"><span class="ic">⚡</span><span class="grow">Common electricity</span><b>₹9,450</b></div><div class="row"><span class="ic">👮</span><span class="grow">Watchman salary</span><b>₹11,000</b></div><div class="row"><span class="ic">🧹</span><span class="grow">Mops & phenyl</span><b>₹1,300</b></div></div>
+<div class="card"><div class="k">AMC</div><div class="row"><span class="ic">🛗</span><span class="grow">Lift · ₹38,000/yr</span><span class="chip warn">24 days</span></div><div class="row"><span class="ic">⚙️</span><span class="grow">Generator · ₹22,500/yr</span><span class="chip ok">Active</span></div></div>
+<button class="btn" type="button">+ Add expense</button></div>
+<div class="nav"><div class="on"><span>🏠</span>Home</div><div><span>🏢</span>Flats</div><div><span>📈</span>Reports</div><div><span>⚙️</span>Settings</div></div></div></div>
+
+</div>
+<div class="legend"><b>Design tokens</b> — navy top bar <code>#0B1F44</code> · primary <code>#0B5CFF</code> · page <code>#F2F5FB</code> · cards white, 16 px radius, soft shadow · buttons 12 px radius, min 48 px high · body text min 16 px · chips: green paid, red pending, amber warning · quick-action tiles (4 per row) · bottom nav: Owner (Home, Bills, Block, Profile), Admin (Home, Flats, Reports, Settings).</div>
+</body></html>

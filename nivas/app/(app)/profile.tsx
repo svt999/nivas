@@ -1,0 +1,61 @@
+import { useRouter } from 'expo-router';
+import { ScrollView } from 'react-native';
+
+import { DetailCard } from '@/components/DetailCard';
+import { IconRow } from '@/components/IconRow';
+import { OutlinedButton } from '@/components/OutlinedButton';
+import { StatusChip } from '@/components/StatusChip';
+import { useTopBar } from '@/components/TopBarContext';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { emailName } from '@/features/home/greeting';
+import { useOwnerName } from '@/features/home/api';
+import { describeScope } from '@/components/ScopeSwitcher';
+import { useScope } from '@/features/scope/ScopeProvider';
+import { useStyles } from '@/theme/useAppTheme';
+
+/** Profile: who is signed in, their role, switching apartment or block, and sign out. */
+export default function ProfileScreen() {
+  const router = useRouter();
+  const { email, signOut } = useAuth();
+  const { current, options, setBlock } = useScope();
+  const ownerName = useOwnerName(current && !current.isAdmin ? current.ownedFlatIds[0] : undefined);
+  useTopBar({ title: 'Profile' });
+  const s = useStyles((t) => ({
+    content: { padding: t.tokens.spacing.lg, gap: t.tokens.spacing.md },
+  }));
+
+  const name = ownerName.data ?? emailName(email) ?? 'Resident';
+  return (
+    <ScrollView contentContainerStyle={s.content}>
+      <DetailCard>
+        <IconRow icon="account" label={name} meta={email ?? undefined} />
+        {current ? <IconRow icon="shield-account" label={describeScope(current)} /> : null}
+      </DetailCard>
+      {options.length > 1 ? (
+        <DetailCard title="Your apartments and blocks">
+          {options.map((o) => (
+            <IconRow
+              key={o.blockId}
+              icon={o.blockId === current?.blockId ? 'check-circle' : 'home-city-outline'}
+              label={`${o.apartmentName} · ${o.blockName}`}
+              meta={describeScope(o)}
+              chip={
+                o.blockId === current?.blockId ? (
+                  <StatusChip tone="ok" label="Current" />
+                ) : undefined
+              }
+              onPress={() => {
+                setBlock(o.blockId);
+                router.replace('/');
+              }}
+              testID={`profile-scope-${o.blockId}`}
+            />
+          ))}
+        </DetailCard>
+      ) : null}
+      <OutlinedButton onPress={() => void signOut()} testID="sign-out">
+        Sign out
+      </OutlinedButton>
+    </ScrollView>
+  );
+}

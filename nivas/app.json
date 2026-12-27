@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "Nivas",
+    "slug": "nivas",
+    "scheme": "nivas",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "Nivas",
+      "shortName": "Nivas",
+      "themeColor": "#0B1F44",
+      "backgroundColor": "#F2F5FB"
+    },
+    "plugins": ["expo-router", "expo-status-bar"],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

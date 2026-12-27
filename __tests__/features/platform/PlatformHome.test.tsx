@@ -1,4 +1,6 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Portal, Text } from 'react-native-paper';
 
 import { PlatformHome } from '@/features/platform/PlatformHome';
 
@@ -43,6 +45,11 @@ const apartments = [
   },
 ];
 
+function QueryClientPortalProbe() {
+  useQueryClient();
+  return <Text testID="query-client-portal">available</Text>;
+}
+
 beforeEach(() => {
   mockPush.mockClear();
   mockSetStatus.mockReset().mockResolvedValue(undefined);
@@ -54,6 +61,15 @@ beforeEach(() => {
 });
 
 describe('PlatformHome', () => {
+  it('provides the query client to content rendered through a Paper portal', async () => {
+    await renderWithProviders(
+      <Portal>
+        <QueryClientPortalProbe />
+      </Portal>,
+    );
+    expect(await screen.findByTestId('query-client-portal')).toHaveTextContent('available');
+  });
+
   it('shows only counts and the apartment list', async () => {
     await renderWithProviders(<PlatformHome />);
     expect(screen.getByTestId('summary-amount')).toHaveTextContent('2');

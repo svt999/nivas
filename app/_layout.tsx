@@ -13,14 +13,14 @@ export default function RootLayout() {
   const scheme = useColorScheme();
   return (
     <SafeAreaProvider>
-      <PaperProvider theme={scheme === 'dark' ? darkTheme : lightTheme}>
-        <QueryClientProvider client={queryClient}>
+      <QueryClientProvider client={queryClient}>
+        <PaperProvider theme={scheme === 'dark' ? darkTheme : lightTheme}>
           <AuthProvider>
             <StatusBar style="auto" />
             <Slot />
           </AuthProvider>
-        </QueryClientProvider>
-      </PaperProvider>
+        </PaperProvider>
+      </QueryClientProvider>
     </SafeAreaProvider>
   );
 }

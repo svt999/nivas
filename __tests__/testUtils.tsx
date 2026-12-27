@@ -16,9 +16,9 @@ export function renderWithProviders(ui: ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <SafeAreaProvider initialMetrics={metrics}>
-      <PaperProvider theme={lightTheme}>
-        <QueryClientProvider client={client}>{ui}</QueryClientProvider>
-      </PaperProvider>
+      <QueryClientProvider client={client}>
+        <PaperProvider theme={lightTheme}>{ui}</PaperProvider>
+      </QueryClientProvider>
     </SafeAreaProvider>,
   );
 }

@@ -1,4 +1,3 @@
-// Temporary sign-in screen (T020). Feature 1 replaces it with the full sign-in flow.
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as Linking from 'expo-linking';
 import { useState } from 'react';
@@ -19,6 +18,8 @@ import { useStyles } from '@/theme/useAppTheme';
 
 const schema = z.object({
   email: z.string().trim().toLowerCase().email('Enter a valid email address.'),
+  password: z.string(),
+  code: z.string(),
 });
 type Form = z.input<typeof schema>;
 
@@ -28,9 +29,9 @@ function redirectUrl(): string {
 }
 
 export default function SignInScreen() {
-  const { control, handleSubmit, formState } = useForm<Form>({
+  const { control, handleSubmit, formState, getValues } = useForm<Form>({
     resolver: zodResolver(schema),
-    defaultValues: { email: '' },
+    defaultValues: { email: '', password: '', code: '' },
   });
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,27 +42,55 @@ export default function SignInScreen() {
     body: { ...t.tokens.type.bodyLarge, color: t.tokens.colors.text },
   }));
 
-  const onSubmit = handleSubmit(async (values) => {
+  const signInWithPassword = handleSubmit(async (values) => {
+    setError(null);
+    if (!values.password) {
+      setError('Enter your password, or use an email code instead.');
+      return;
+    }
+    const { error: e } = await supabase.auth.signInWithPassword({
+      email: schema.parse(values).email,
+      password: values.password,
+    });
+    if (e) setError('Wrong email or password. You can also sign in with an email code.');
+  });
+
+  // shouldCreateUser: invited owners can sign in within 7 days and claim their flat (research R9).
+  const sendCode = handleSubmit(async (values) => {
     setError(null);
     const email = schema.parse(values).email;
-    // shouldCreateUser: invited owners whose email link expired can still sign in within 7 days
-    // and claim their flat (research R9).
     const { error: e } = await supabase.auth.signInWithOtp({
       email,
       options: { emailRedirectTo: redirectUrl(), shouldCreateUser: true },
     });
-    if (e) setError("We couldn't send the link. Please try again in a minute.");
+    if (e) setError("We couldn't send the code. Please try again in a minute.");
     else setSentTo(email);
   });
 
-  const google = async () => {
+  const verifyCode = async () => {
     setError(null);
-    const { error: e } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: redirectUrl() },
+    const token = getValues('code').replace(/\s/g, '');
+    if (!/^\d{6}$/.test(token)) {
+      setError('Enter the 6-digit code from the email.');
+      return;
+    }
+    const { error: e } = await supabase.auth.verifyOtp({
+      email: sentTo ?? '',
+      token,
+      type: 'email',
     });
-    if (e) setError("Google sign-in isn't available right now.");
+    if (e) setError('That code is wrong or has expired. Ask for a new one.');
   };
+
+  // Google sign-in is parked until SSO is configured (research R20).
+  // const google = async () => {
+  //   setError(null);
+  //   const { error: e } = await supabase.auth.signInWithOAuth({
+  //     provider: 'google',
+  //     options: { redirectTo: redirectUrl() },
+  //   });
+  //   if (e) setError("Google sign-in isn't available right now.");
+  // };
 
   return (
     <SafeAreaView style={s.safe}>
@@ -77,8 +106,22 @@ export default function SignInScreen() {
             <>
               <Text style={s.sent}>Check your email</Text>
               <Text style={s.body}>
-                We sent a sign-in link to {sentTo}. Open it on this device to continue.
+                We sent a 6-digit code to {sentTo}. Enter it below to sign in.
               </Text>
+              <FormField
+                control={control}
+                name="code"
+                label="6-digit code"
+                keyboardType="number-pad"
+                autoComplete="one-time-code"
+                maxLength={6}
+              />
+              <PrimaryButton onPress={() => void verifyCode()} testID="verify-code">
+                Verify and sign in
+              </PrimaryButton>
+              <OutlinedButton onPress={() => void sendCode()} testID="resend-code">
+                Send a new code
+              </OutlinedButton>
               <OutlinedButton onPress={() => setSentTo(null)}>Use a different email</OutlinedButton>
             </>
           ) : (
@@ -91,18 +134,30 @@ export default function SignInScreen() {
                 autoCapitalize="none"
                 autoComplete="email"
               />
+              <FormField
+                control={control}
+                name="password"
+                label="Password"
+                autoCapitalize="none"
+                autoComplete="current-password"
+                secureTextEntry
+              />
               <PrimaryButton
-                onPress={() => void onSubmit()}
+                onPress={() => void signInWithPassword()}
                 loading={formState.isSubmitting}
                 disabled={formState.isSubmitting}
+                testID="sign-in-password"
               >
-                Send me a sign-in link
+                Sign in
               </PrimaryButton>
-              {Platform.OS === 'web' ? (
-                <OutlinedButton icon="google" onPress={google}>
-                  Sign in with Google
-                </OutlinedButton>
-              ) : null}
+              <OutlinedButton
+                onPress={() => void sendCode()}
+                disabled={formState.isSubmitting}
+                testID="send-code"
+              >
+                Email me a code instead
+              </OutlinedButton>
+              {/* Google sign-in button parked until SSO is configured. */}
             </>
           )}
           <FormError message={error} testID="sign-in-error" />

@@ -3,13 +3,16 @@ import { CenteredMessage } from '@/components/CenteredMessage';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { AdminHome } from '@/features/home/AdminHome';
 import { OwnerHome } from '@/features/home/OwnerHome';
+import { useIsPlatformAdmin } from '@/features/platform/api';
+import { PlatformHome } from '@/features/platform/PlatformHome';
 import { useScope } from '@/features/scope/ScopeProvider';
 import { userMessage } from '@/lib/errors';
 
-/** Role Home: greeting, blue summary card, four tiles and detail cards. */
+/** Role Home: super admin dashboard, or the owner and admin home with greeting and summary. */
 export default function Home() {
   const { current, loading, error, refresh } = useScope();
   const { email, signOut } = useAuth();
+  const platform = useIsPlatformAdmin(!loading && !error && !current);
 
   if (loading) return <CenteredMessage loading />;
   if (error) {
@@ -20,6 +23,8 @@ export default function Home() {
     );
   }
   if (!current) {
+    if (platform.isPending) return <CenteredMessage loading />;
+    if (platform.data) return <PlatformHome />;
     return (
       <CenteredMessage
         title="No block yet"

@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { AppError, throwIfError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
@@ -57,6 +57,75 @@ export function useAssignApartmentAdmin(apartmentId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (email: string) => assignApartmentAdmin(apartmentId, email),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: platformKeys.all }),
+  });
+}
+
+export type PlatformOverview = {
+  apartments: number;
+  blocks: number;
+  flats: number;
+  active_users: number;
+};
+
+export type ApartmentRow = {
+  id: string;
+  name: string;
+  address: string | null;
+  status: 'active' | 'suspended';
+  plan: 'free' | 'paid';
+  admin_email: string | null;
+};
+
+/** True when the signed-in user is in platform_admins (a user can read only their own row). */
+export function useIsPlatformAdmin(enabled = true) {
+  return useQuery({
+    queryKey: [...platformKeys.all, 'is-admin'],
+    enabled,
+    queryFn: async () => {
+      const rows = throwIfError(
+        await supabase.from('platform_admins').select('user_id').limit(1),
+      ) as { user_id: string }[];
+      return rows.length > 0;
+    },
+  });
+}
+
+export function usePlatformOverview(enabled = true) {
+  return useQuery({
+    queryKey: [...platformKeys.all, 'overview'],
+    enabled,
+    queryFn: async () => {
+      const rows = throwIfError(await supabase.rpc('platform_overview')) as PlatformOverview[];
+      return rows[0] ?? null;
+    },
+  });
+}
+
+export function useApartmentList(enabled = true) {
+  return useQuery({
+    queryKey: [...platformKeys.all, 'apartments'],
+    enabled,
+    queryFn: async () => throwIfError(await supabase.rpc('list_apartments')) as ApartmentRow[],
+  });
+}
+
+export function useSetApartmentStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      apartmentId,
+      status,
+    }: {
+      apartmentId: string;
+      status: 'active' | 'suspended';
+    }) =>
+      throwIfError(
+        await supabase.rpc('set_apartment_status', {
+          p_apartment_id: apartmentId,
+          p_status: status,
+        }),
+      ),
     onSettled: () => queryClient.invalidateQueries({ queryKey: platformKeys.all }),
   });
 }

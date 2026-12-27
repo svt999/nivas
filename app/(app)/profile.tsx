@@ -7,6 +7,7 @@ import { OutlinedButton } from '@/components/OutlinedButton';
 import { StatusChip } from '@/components/StatusChip';
 import { useTopBar } from '@/components/TopBarContext';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { SetPasswordCard } from '@/features/auth/SetPasswordCard';
 import { emailName } from '@/features/home/greeting';
 import { useOwnerName } from '@/features/home/api';
 import { describeScope } from '@/components/ScopeSwitcher';
@@ -53,6 +54,7 @@ export default function ProfileScreen() {
           ))}
         </DetailCard>
       ) : null}
+      <SetPasswordCard />
       <OutlinedButton onPress={() => void signOut()} testID="sign-out">
         Sign out
       </OutlinedButton>

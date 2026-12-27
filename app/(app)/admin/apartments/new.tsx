@@ -29,7 +29,7 @@ export default function NewApartmentScreen() {
             setError(null);
             try {
               await create.mutateAsync(values);
-              router.replace('/admin');
+              router.replace('/');
             } catch (e) {
               setError(userMessage(e));
             }

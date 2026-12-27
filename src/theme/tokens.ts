@@ -97,6 +97,7 @@ export const size = {
   progress: 8,
   border: 1.5,
   dialogList: 420,
+  receiptPreview: 240,
 } as const;
 
 export const layout = { maxWidth: 640 } as const;

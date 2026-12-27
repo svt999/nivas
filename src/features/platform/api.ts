@@ -28,12 +28,20 @@ export async function sendStaffInvite(invitationId: string): Promise<void> {
   if (error) throw new AppError(await functionErrorBody(error));
 }
 
-export async function assignApartmentAdmin(apartmentId: string, email: string): Promise<string> {
+/** The invitation is saved first; the admin can claim it by signing in even if the email fails. */
+export async function assignApartmentAdmin(
+  apartmentId: string,
+  email: string,
+): Promise<{ invitationId: string; emailSent: boolean }> {
   const invitationId = throwIfError(
     await supabase.rpc('assign_apartment_admin', { p_apartment_id: apartmentId, p_email: email }),
   ) as string;
-  await sendStaffInvite(invitationId);
-  return invitationId;
+  try {
+    await sendStaffInvite(invitationId);
+    return { invitationId, emailSent: true };
+  } catch {
+    return { invitationId, emailSent: false };
+  }
 }
 
 /** Creates the apartment, then (when an email is given) invites its admin. */
@@ -75,6 +83,7 @@ export type ApartmentRow = {
   status: 'active' | 'suspended';
   plan: 'free' | 'paid';
   admin_email: string | null;
+  pending_admin_email: string | null;
 };
 
 /** True when the signed-in user is in platform_admins (a user can read only their own row). */

@@ -1,0 +1,61 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { Text } from 'react-native-paper';
+
+import { DetailCard } from '@/components/DetailCard';
+import { FormError } from '@/components/FormError';
+import { FormField } from '@/components/FormField';
+import { PrimaryButton } from '@/components/PrimaryButton';
+import { useStyles } from '@/theme/useAppTheme';
+
+import { startingBalanceSchema, type StartingBalanceValues } from '../schemas';
+
+type Props = {
+  defaults: StartingBalanceValues;
+  onSubmit: (values: StartingBalanceValues) => Promise<void> | void;
+  submitting?: boolean;
+  serverError?: string | null;
+};
+
+/** The money the association already holds, and the first month the app tracks. */
+export function StartingBalanceForm({ defaults, onSubmit, submitting, serverError }: Props) {
+  const { control, handleSubmit } = useForm<StartingBalanceValues>({
+    resolver: zodResolver(startingBalanceSchema),
+    defaultValues: defaults,
+  });
+  const s = useStyles((t) => ({
+    body: { ...t.tokens.type.body, color: t.tokens.colors.text, marginBottom: t.tokens.spacing.sm },
+  }));
+  return (
+    <DetailCard title="Starting balance" testID="starting-balance">
+      <Text style={s.body}>
+        Enter the money the association holds at the start of the first month you track here.
+      </Text>
+      <FormField
+        control={control}
+        name="startMonth"
+        label="First month"
+        hint="YYYY-MM"
+        maxLength={7}
+      />
+      <FormField
+        control={control}
+        name="amount"
+        label="Balance at the start"
+        prefix="₹"
+        hint="Start with − if the association owes money."
+        keyboardType="numbers-and-punctuation"
+        maxLength={16}
+      />
+      <FormError message={serverError} />
+      <PrimaryButton
+        onPress={() => void handleSubmit((v) => onSubmit(v))()}
+        loading={submitting}
+        disabled={submitting}
+        testID="save-starting-balance"
+      >
+        Save starting balance
+      </PrimaryButton>
+    </DetailCard>
+  );
+}

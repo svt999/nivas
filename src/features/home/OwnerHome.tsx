@@ -8,6 +8,14 @@ import { tilesFor } from '@/components/navigation';
 import { QuickActionTiles } from '@/components/QuickActionTiles';
 import { SummaryCard } from '@/components/SummaryCard';
 import { useTopBar } from '@/components/TopBarContext';
+import {
+  useAckPaymentDetails,
+  useMyBillPayments,
+  usePaymentDetails,
+  usePaymentDetailsNotice,
+} from '@/features/payments/api';
+import { BillPaymentCard } from '@/features/payments/components/BillPaymentCard';
+import { DetailsChangedNotice } from '@/features/payments/components/DetailsChangedNotice';
 import { monthLabel } from '@/features/tankers/month';
 import { formatKl, formatLitres, formatPaise } from '@/lib/format';
 import { useStyles } from '@/theme/useAppTheme';
@@ -15,11 +23,18 @@ import { useStyles } from '@/theme/useAppTheme';
 import { useLatestOwnBill, useOwnerName } from './api';
 import { firstName, greetingFor } from './greeting';
 
-/** Owner Home: greeting, the latest bill in the blue card, four tiles and the bill lines. */
+/**
+ * Owner Home: greeting, each owned flat's latest bill with amount due, status and Pay via UPI,
+ * four tiles and the bill lines.
+ */
 export function OwnerHome({ blockId, flatId }: { blockId: string; flatId?: string }) {
   const router = useRouter();
   const name = useOwnerName(flatId);
   const bill = useLatestOwnBill();
+  const payBills = useMyBillPayments(blockId);
+  const details = usePaymentDetails(blockId);
+  const notice = usePaymentDetailsNotice(blockId);
+  const ack = useAckPaymentDetails(blockId);
   useTopBar({ greeting: greetingFor(firstName(name.data)) });
   const s = useStyles((t) => ({
     content: { padding: t.tokens.spacing.lg, gap: t.tokens.spacing.md },
@@ -36,7 +51,18 @@ export function OwnerHome({ blockId, flatId }: { blockId: string; flatId?: strin
 
   return (
     <ScrollView contentContainerStyle={s.content}>
-      {data ? (
+      {payBills.data && payBills.data.length > 0 ? (
+        payBills.data.map((b) => (
+          <BillPaymentCard
+            key={b.bill_id}
+            bill={b}
+            details={details.data ?? null}
+            onReport={() =>
+              router.push(`/blocks/${blockId}/pay/report?billId=${b.bill_id}` as never)
+            }
+          />
+        ))
+      ) : data ? (
         <SummaryCard
           label={`${monthLabel(data.billing_month)} bill`}
           amount={formatPaise(data.total_paise)}
@@ -49,6 +75,13 @@ export function OwnerHome({ blockId, flatId }: { blockId: string; flatId?: strin
           caption={bill.isPending ? 'Loading your bill…' : 'No bill has been generated yet.'}
         />
       )}
+      {notice.data ? (
+        <DetailsChangedNotice
+          onDismiss={() => ack.mutate()}
+          onView={() => router.push(`/blocks/${blockId}/pay` as never)}
+          dismissing={ack.isPending}
+        />
+      ) : null}
       <QuickActionTiles tiles={tiles} />
       {data ? (
         <DetailCard>

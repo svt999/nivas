@@ -14,10 +14,12 @@ jest.mock('@/features/auth/AuthProvider', () => ({
 const mockOverview = jest.fn();
 const mockList = jest.fn();
 const mockSetStatus = jest.fn();
+const mockAssign = jest.fn();
 jest.mock('@/features/platform/api', () => ({
   usePlatformOverview: () => mockOverview(),
   useApartmentList: () => mockList(),
   useSetApartmentStatus: () => ({ mutateAsync: mockSetStatus }),
+  useAssignApartmentAdmin: () => ({ mutateAsync: mockAssign, isPending: false }),
 }));
 
 const apartments = [
@@ -28,6 +30,7 @@ const apartments = [
     status: 'active',
     plan: 'free',
     admin_email: 'admin@x.in',
+    pending_admin_email: null,
   },
   {
     id: 'a2',
@@ -36,12 +39,14 @@ const apartments = [
     status: 'suspended',
     plan: 'paid',
     admin_email: null,
+    pending_admin_email: null,
   },
 ];
 
 beforeEach(() => {
   mockPush.mockClear();
   mockSetStatus.mockReset().mockResolvedValue(undefined);
+  mockAssign.mockReset().mockResolvedValue({ invitationId: 'i1', emailSent: true });
   mockOverview.mockReturnValue({
     data: { apartments: 2, blocks: 5, flats: 120000, active_users: 80 },
   });
@@ -71,6 +76,7 @@ describe('PlatformHome', () => {
   it('suspends an active apartment after confirmation', async () => {
     await renderWithProviders(<PlatformHome />);
     await fireEvent.press(screen.getByTestId('apartment-a1'));
+    await fireEvent.press(await screen.findByTestId('toggle-status'));
     expect(await screen.findByText('Suspend Green Park?')).toBeOnTheScreen();
     expect(screen.getByText(/All its data is kept/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('status-confirm'));
@@ -82,6 +88,7 @@ describe('PlatformHome', () => {
   it('reactivates a suspended apartment', async () => {
     await renderWithProviders(<PlatformHome />);
     await fireEvent.press(screen.getByTestId('apartment-a2'));
+    await fireEvent.press(await screen.findByTestId('toggle-status'));
     expect(await screen.findByText('Reactivate Hill View?')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('status-confirm'));
     await waitFor(() =>
@@ -92,8 +99,37 @@ describe('PlatformHome', () => {
   it('does not change anything when cancelled', async () => {
     await renderWithProviders(<PlatformHome />);
     await fireEvent.press(screen.getByTestId('apartment-a1'));
+    await fireEvent.press(await screen.findByTestId('toggle-status'));
     await fireEvent.press(await screen.findByText('Cancel'));
     expect(mockSetStatus).not.toHaveBeenCalled();
+  });
+
+  it('invites an apartment admin from the manage dialog', async () => {
+    await renderWithProviders(<PlatformHome />);
+    await fireEvent.press(screen.getByTestId('apartment-a2'));
+    expect(await screen.findByTestId('admin-line')).toHaveTextContent('No admin yet');
+    await fireEvent.changeText(screen.getByTestId('field-email'), 'New@X.in');
+    await fireEvent.press(screen.getByTestId('invite-admin'));
+    await waitFor(() => expect(mockAssign).toHaveBeenCalledWith('new@x.in'));
+    expect(await screen.findByText('Invitation sent.')).toBeOnTheScreen();
+  });
+
+  it('says so when the invitation email could not be sent', async () => {
+    mockAssign.mockResolvedValue({ invitationId: 'i1', emailSent: false });
+    await renderWithProviders(<PlatformHome />);
+    await fireEvent.press(screen.getByTestId('apartment-a2'));
+    await fireEvent.changeText(await screen.findByTestId('field-email'), 'new@x.in');
+    await fireEvent.press(screen.getByTestId('invite-admin'));
+    expect(await screen.findByText(/could not be sent/)).toBeOnTheScreen();
+  });
+
+  it('rejects an invalid admin email', async () => {
+    await renderWithProviders(<PlatformHome />);
+    await fireEvent.press(screen.getByTestId('apartment-a2'));
+    await fireEvent.changeText(await screen.findByTestId('field-email'), 'nope');
+    await fireEvent.press(screen.getByTestId('invite-admin'));
+    expect(await screen.findByText('Enter a valid email address.')).toBeOnTheScreen();
+    expect(mockAssign).not.toHaveBeenCalled();
   });
 
   it('shows the load error', async () => {

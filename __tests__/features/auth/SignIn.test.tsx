@@ -48,7 +48,7 @@ describe('SignInScreen', () => {
     await renderWithProviders(<SignInScreen />);
     await fireEvent.changeText(screen.getByTestId('field-email'), 'a@x.in');
     await fireEvent.press(screen.getByTestId('send-code'));
-    expect(await screen.findByText(/6-digit code to a@x.in/)).toBeOnTheScreen();
+    expect(await screen.findByText(/code to a@x.in/)).toBeOnTheScreen();
     await fireEvent.changeText(screen.getByTestId('field-code'), '123456');
     await fireEvent.press(screen.getByTestId('verify-code'));
     await waitFor(() =>
@@ -62,7 +62,7 @@ describe('SignInScreen', () => {
     await fireEvent.press(screen.getByTestId('send-code'));
     await fireEvent.changeText(await screen.findByTestId('field-code'), '12');
     await fireEvent.press(screen.getByTestId('verify-code'));
-    expect(await screen.findByText(/Enter the 6-digit code/)).toBeOnTheScreen();
+    expect(await screen.findByText(/Enter the code/)).toBeOnTheScreen();
     expect(mockVerify).not.toHaveBeenCalled();
   });
 

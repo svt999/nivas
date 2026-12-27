@@ -14,7 +14,18 @@
       "themeColor": "#0B1F44",
       "backgroundColor": "#F2F5FB"
     },
-    "plugins": ["expo-router", "expo-status-bar"],
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Nivas uses your photos to attach receipts to block expenses.",
+          "cameraPermission": "Nivas uses the camera to photograph receipts for block expenses."
+        }
+      ],
+      "expo-sharing"
+    ],
     "experiments": {
       "typedRoutes": false
     }

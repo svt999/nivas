@@ -8,6 +8,8 @@ import { QuickActionTiles } from '@/components/QuickActionTiles';
 import { StatusChip } from '@/components/StatusChip';
 import { SummaryCard } from '@/components/SummaryCard';
 import { useTopBar } from '@/components/TopBarContext';
+import { useAmcReminders } from '@/features/amc/api';
+import { AmcReminderCard } from '@/features/amc/components/AmcReminderCard';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useBillingSheet } from '@/features/billing/api';
 import { previousMonth } from '@/features/billing/reading';
@@ -26,6 +28,7 @@ export function AdminHome({ blockId }: { blockId: string }) {
   const billingMonth = previousMonth(new Date());
   const tankers = useMonthSummary(blockId, month);
   const sheet = useBillingSheet(blockId, billingMonth);
+  const reminders = useAmcReminders(blockId);
   useTopBar({ greeting: greetingFor(emailName(email)) });
   const s = useStyles((t) => ({
     content: { padding: t.tokens.spacing.lg, gap: t.tokens.spacing.md },
@@ -55,6 +58,10 @@ export function AdminHome({ blockId }: { blockId: string }) {
         }
       />
       <QuickActionTiles tiles={tiles} />
+      <AmcReminderCard
+        reminders={reminders.data ?? []}
+        onOpen={(r) => router.push(`/blocks/${blockId}/amc/${r.amc_id}` as never)}
+      />
       <DetailCard title={`Billing for ${monthLabel(billingMonth)}`}>
         <IconRow
           icon="counter"
@@ -75,6 +82,13 @@ export function AdminHome({ blockId }: { blockId: string }) {
             )
           }
           testID="home-bills"
+        />
+        <IconRow
+          icon="view-dashboard"
+          label="Month dashboard"
+          meta="Collected, spent, balance and month close"
+          onPress={() => router.push(`/blocks/${blockId}/dashboard?month=${billingMonth}` as never)}
+          testID="home-dashboard"
         />
       </DetailCard>
     </ScrollView>

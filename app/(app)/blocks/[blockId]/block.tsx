@@ -1,27 +1,39 @@
 import { useLocalSearchParams } from 'expo-router';
-import { ScrollView } from 'react-native';
+import { useState } from 'react';
+import { Linking, ScrollView } from 'react-native';
+import { Text } from 'react-native-paper';
 
 import { CenteredMessage } from '@/components/CenteredMessage';
-import { DetailCard } from '@/components/DetailCard';
-import { IconRow } from '@/components/IconRow';
-import { SummaryCard } from '@/components/SummaryCard';
 import { useTopBar } from '@/components/TopBarContext';
+import { useAmcContracts } from '@/features/amc/api';
+import { previousMonth } from '@/features/billing/reading';
+import { useSpendingItems, type SpendingItem } from '@/features/expenses/api';
+import { receiptUrl } from '@/features/expenses/receipts';
+import { useOwnerBlockAccounts } from '@/features/owner/api';
+import { BlockAccounts } from '@/features/owner/components/BlockAccounts';
+import { TankerEntriesCard } from '@/features/owner/components/TankerEntriesCard';
 import { useBlockAccess } from '@/features/scope/ScopeProvider';
-import { useMonthSummary } from '@/features/tankers/api';
-import { monthLabel, monthStart } from '@/features/tankers/month';
+import { useDeliveries } from '@/features/tankers/api';
+import { MonthPicker } from '@/features/tankers/components/MonthPicker';
+import { monthLabel, shiftMonth } from '@/features/tankers/month';
 import { userMessage } from '@/lib/errors';
-import { formatKl, formatPaise } from '@/lib/format';
 import { useStyles } from '@/theme/useAppTheme';
 
-/** Owner Block tab: this month's tanker summary for the block (read-only). */
+/** Block tab: the block's accounts for a month, read-only, for every member of the block. */
 export default function BlockScreen() {
   const { blockId } = useLocalSearchParams<{ blockId: string }>();
   const access = useBlockAccess(blockId);
-  const month = monthStart(new Date());
-  const summary = useMonthSummary(access ? blockId : undefined, month);
+  const [month, setMonth] = useState(() => previousMonth(new Date()));
+  const id = access ? blockId : undefined;
+  const accounts = useOwnerBlockAccounts(id, month);
+  const deliveries = useDeliveries(id, month);
+  const expenses = useSpendingItems(id, month);
+  const contracts = useAmcContracts(id);
+  const [receiptError, setReceiptError] = useState<string | null>(null);
   useTopBar({ title: 'Block', month: monthLabel(month) });
   const s = useStyles((t) => ({
     content: { padding: t.tokens.spacing.lg, gap: t.tokens.spacing.md },
+    error: { ...t.tokens.type.secondary, color: t.tokens.colors.bad },
   }));
 
   if (!access) {
@@ -29,33 +41,46 @@ export default function BlockScreen() {
       <CenteredMessage title="No access" body="You don't have permission to see this block." />
     );
   }
-  if (summary.error) {
-    return <CenteredMessage title="Couldn't load the block" body={userMessage(summary.error)} />;
+
+  const openReceipt = async (item: SpendingItem) => {
+    if (!item.receipt_path) return;
+    setReceiptError(null);
+    try {
+      await Linking.openURL(await receiptUrl(item.receipt_path));
+    } catch (e) {
+      setReceiptError(userMessage(e));
+    }
+  };
+
+  const error = accounts.error ?? deliveries.error ?? expenses.error ?? contracts.error;
+  let body;
+  if (error) {
+    body = <CenteredMessage title="Couldn't load the block" body={userMessage(error)} />;
+  } else if (!accounts.data || !deliveries.data || !expenses.data || !contracts.data) {
+    body = <CenteredMessage loading />;
+  } else {
+    body = (
+      <>
+        <BlockAccounts
+          accounts={accounts.data}
+          expenses={expenses.data}
+          contracts={contracts.data}
+          onReceipt={openReceipt}
+        />
+        <TankerEntriesCard accounts={accounts.data} deliveries={deliveries.data} />
+      </>
+    );
   }
-  const data = summary.data;
+
   return (
     <ScrollView contentContainerStyle={s.content}>
-      <SummaryCard
-        label="Water tankers this month"
-        amount={data ? formatPaise(data.total_cost_paise) : '–'}
-        caption={
-          data ? `${data.total_tankers} tankers · ${formatKl(data.total_litres)}` : undefined
-        }
+      <MonthPicker
+        month={month}
+        onPrevious={() => setMonth(shiftMonth(month, -1))}
+        onNext={() => setMonth(shiftMonth(month, 1))}
       />
-      {data ? (
-        <DetailCard>
-          <IconRow
-            icon="truck"
-            label="Average rate per tanker"
-            amount={data.avg_rate_paise === null ? '–' : formatPaise(data.avg_rate_paise)}
-          />
-          <IconRow
-            icon="water"
-            label="Cost per KL"
-            amount={data.cost_per_kl_paise === null ? '–' : formatPaise(data.cost_per_kl_paise)}
-          />
-        </DetailCard>
-      ) : null}
+      {receiptError ? <Text style={s.error}>{receiptError}</Text> : null}
+      {body}
     </ScrollView>
   );
 }

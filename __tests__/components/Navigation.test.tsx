@@ -26,10 +26,25 @@ describe('navigation sets', () => {
     ]);
   });
 
-  it('sends unbuilt tiles to the coming soon screen', () => {
+  it('opens the pay and verify screens from their tiles', () => {
     const pay = tilesFor('owner').find((t) => t.key === 'pay');
-    expect(pay?.comingSoon).toBe(true);
-    expect(pay?.href('b1')).toBe('/coming-soon?title=Pay');
+    const verify = tilesFor('admin').find((t) => t.key === 'verify');
+    expect(pay?.comingSoon).toBeFalsy();
+    expect(pay?.href('b1')).toBe('/blocks/b1/pay');
+    expect(verify?.href('b1')).toBe('/blocks/b1/payments');
+  });
+
+  it('opens the expenses screen from both expense tiles', () => {
+    expect(
+      tilesFor('owner')
+        .find((t) => t.key === 'expenses')
+        ?.href('b1'),
+    ).toBe('/blocks/b1/expenses');
+    expect(
+      tilesFor('admin')
+        .find((t) => t.key === 'expense')
+        ?.href('b1'),
+    ).toBe('/blocks/b1/expenses');
   });
 
   it.each([
@@ -37,10 +52,17 @@ describe('navigation sets', () => {
     ['owner', '/blocks/b1/billing/bills', 'bills'],
     ['owner', '/blocks/b1/block', 'block'],
     ['owner', '/blocks/b1/tankers', 'block'],
+    ['owner', '/blocks/b1/expenses', 'block'],
+    ['owner', '/blocks/b1/amc/m1', 'block'],
     ['owner', '/profile', 'profile'],
+    ['owner', '/blocks/b1/pay/report', 'home'],
+    ['admin', '/blocks/b1/payments', 'home'],
+    ['admin', '/blocks/b1/payment-details', 'settings'],
     ['admin', '/', 'home'],
     ['admin', '/blocks/b1/billing', 'home'],
     ['admin', '/blocks/b1/tankers/new', 'home'],
+    ['admin', '/blocks/b1/expenses/new', 'home'],
+    ['admin', '/blocks/b1/amc', 'home'],
     ['admin', '/blocks/b1/flats', 'flats'],
     ['admin', '/blocks/b1/flats/f1', 'flats'],
     ['admin', '/reports', 'reports'],

@@ -19,6 +19,7 @@ import { userMessage } from '@/lib/errors';
 import { groupIndian } from '@/lib/format';
 import { useStyles } from '@/theme/useAppTheme';
 
+import { ManageApartmentDialog } from './components/ManageApartmentDialog';
 import {
   useApartmentList,
   usePlatformOverview,
@@ -34,6 +35,7 @@ export function PlatformHome() {
   const apartments = useApartmentList();
   const setStatus = useSetApartmentStatus();
   const [target, setTarget] = useState<ApartmentRow | null>(null);
+  const [manageId, setManageId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   useTopBar({ greeting: greetingFor(emailName(email)) });
   const s = useStyles((t) => ({
@@ -48,6 +50,7 @@ export function PlatformHome() {
 
   const counts = overview.data;
   const list = apartments.data ?? [];
+  const managed = list.find((a) => a.id === manageId) ?? null;
   const suspending = target?.status === 'active';
 
   const confirm = async () => {
@@ -115,7 +118,14 @@ export function PlatformHome() {
               key={a.id}
               icon="office-building"
               label={a.name}
-              meta={[a.address, a.admin_email ? `Admin: ${a.admin_email}` : 'No admin yet']
+              meta={[
+                a.address,
+                a.admin_email
+                  ? `Admin: ${a.admin_email}`
+                  : a.pending_admin_email
+                    ? `Invitation pending: ${a.pending_admin_email}`
+                    : 'No admin yet',
+              ]
                 .filter(Boolean)
                 .join(' · ')}
               chip={
@@ -124,7 +134,7 @@ export function PlatformHome() {
                   label={a.status === 'active' ? 'Active' : 'Suspended'}
                 />
               }
-              onPress={() => setTarget(a)}
+              onPress={() => setManageId(a.id)}
               accessibilityLabel={`${a.name}, ${a.status}`}
               testID={`apartment-${a.id}`}
             />
@@ -137,6 +147,23 @@ export function PlatformHome() {
       </OutlinedButton>
 
       <Portal>
+        <Dialog
+          visible={managed !== null}
+          onDismiss={() => setManageId(null)}
+          testID="manage-dialog"
+        >
+          {managed ? (
+            <ManageApartmentDialog
+              key={managed.id}
+              apartment={managed}
+              onClose={() => setManageId(null)}
+              onToggleStatus={() => {
+                setTarget(managed);
+                setManageId(null);
+              }}
+            />
+          ) : null}
+        </Dialog>
         <Dialog visible={target !== null} onDismiss={() => setTarget(null)} testID="status-dialog">
           <Dialog.Title>
             {suspending ? `Suspend ${target?.name}?` : `Reactivate ${target?.name}?`}

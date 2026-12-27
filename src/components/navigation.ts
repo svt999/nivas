@@ -16,7 +16,6 @@ export type TileDef = {
   comingSoon?: boolean;
 };
 
-const comingSoon = (title: string) => `/coming-soon?title=${encodeURIComponent(title)}`;
 const inBlock = (pathname: string, part: string) =>
   new RegExp(`^/blocks/[^/]+/${part}(/|$)`).test(pathname);
 
@@ -29,7 +28,7 @@ const home: Tab = {
 };
 
 const OWNER_TABS: Tab[] = [
-  home,
+  { ...home, matches: (p) => home.matches(p) || inBlock(p, 'pay') },
   {
     key: 'bills',
     label: 'Bills',
@@ -42,7 +41,8 @@ const OWNER_TABS: Tab[] = [
     label: 'Block',
     icon: 'office-building',
     href: (id) => `/blocks/${id}/block`,
-    matches: (p) => inBlock(p, 'block') || inBlock(p, 'tankers'),
+    matches: (p) =>
+      inBlock(p, 'block') || inBlock(p, 'tankers') || inBlock(p, 'expenses') || inBlock(p, 'amc'),
   },
   {
     key: 'profile',
@@ -56,7 +56,8 @@ const OWNER_TABS: Tab[] = [
 const ADMIN_TABS: Tab[] = [
   {
     ...home,
-    matches: (p) => home.matches(p) || /^\/blocks\/[^/]+\/(billing|tankers)(\/|$)/.test(p),
+    matches: (p) =>
+      home.matches(p) || /^\/blocks\/[^/]+\/(billing|tankers|expenses|amc|payments)(\/|$)/.test(p),
   },
   {
     key: 'flats',
@@ -77,45 +78,30 @@ const ADMIN_TABS: Tab[] = [
     label: 'Settings',
     icon: 'cog',
     href: () => '/settings',
-    matches: (p) => p === '/settings' || p === '/apartment/settings' || inBlock(p, 'settings'),
+    matches: (p) =>
+      p === '/settings' ||
+      p === '/apartment/settings' ||
+      inBlock(p, 'settings') ||
+      inBlock(p, 'payment-details'),
   },
 ];
 
 const OWNER_TILES: TileDef[] = [
-  {
-    key: 'pay',
-    label: 'Pay',
-    icon: 'credit-card',
-    href: () => comingSoon('Pay'),
-    comingSoon: true,
-  },
+  { key: 'pay', label: 'Pay', icon: 'credit-card', href: (id) => `/blocks/${id}/pay` },
   { key: 'bills', label: 'Bills', icon: 'receipt', href: (id) => `/blocks/${id}/billing/bills` },
   { key: 'water', label: 'Water', icon: 'water', href: (id) => `/blocks/${id}/tankers` },
-  {
-    key: 'expenses',
-    label: 'Expenses',
-    icon: 'chart-bar',
-    href: () => comingSoon('Expenses'),
-    comingSoon: true,
-  },
+  { key: 'expenses', label: 'Expenses', icon: 'chart-bar', href: (id) => `/blocks/${id}/expenses` },
 ];
 
 const ADMIN_TILES: TileDef[] = [
   { key: 'readings', label: 'Readings', icon: 'counter', href: (id) => `/blocks/${id}/billing` },
   { key: 'tankers', label: 'Tankers', icon: 'truck', href: (id) => `/blocks/${id}/tankers` },
-  {
-    key: 'expense',
-    label: 'Expense',
-    icon: 'cash-minus',
-    href: () => comingSoon('Expense'),
-    comingSoon: true,
-  },
+  { key: 'expense', label: 'Expense', icon: 'cash-minus', href: (id) => `/blocks/${id}/expenses` },
   {
     key: 'verify',
     label: 'Verify',
     icon: 'check-decagram',
-    href: () => comingSoon('Verify payments'),
-    comingSoon: true,
+    href: (id) => `/blocks/${id}/payments`,
   },
 ];
 

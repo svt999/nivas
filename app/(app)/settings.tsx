@@ -40,6 +40,15 @@ export default function SettingsScreen() {
             testID="settings-block"
           />
         ) : null}
+        {current ? (
+          <IconRow
+            icon="bank"
+            label="Payment details"
+            meta="Bank account, UPI ID and QR code owners pay to"
+            onPress={() => router.push(`/blocks/${current.blockId}/payment-details`)}
+            testID="settings-payment-details"
+          />
+        ) : null}
       </DetailCard>
       <OutlinedButton onPress={() => void signOut()} testID="sign-out">
         Sign out

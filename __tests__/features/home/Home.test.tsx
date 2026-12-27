@@ -24,9 +24,24 @@ const mockSummary = jest.fn();
 const mockSheet = jest.fn();
 jest.mock('@/features/tankers/api', () => ({ useMonthSummary: () => mockSummary() }));
 jest.mock('@/features/billing/api', () => ({ useBillingSheet: () => mockSheet() }));
+const mockReminders = jest.fn();
+jest.mock('@/features/amc/api', () => ({ useAmcReminders: () => mockReminders() }));
+const mockNotice = jest.fn();
+const mockAck = jest.fn();
+const mockPayBills = jest.fn();
+jest.mock('@/features/payments/api', () => ({
+  useMyBillPayments: () => mockPayBills(),
+  usePaymentDetails: () => ({ data: { upi_id: 'assoc@sbi', account_name: 'Assoc' } }),
+  usePaymentDetailsNotice: () => mockNotice(),
+  useAckPaymentDetails: () => ({ mutate: mockAck, isPending: false }),
+}));
 
 beforeEach(() => {
   mockPush.mockClear();
+  mockAck.mockClear();
+  mockNotice.mockReturnValue({ data: null });
+  mockPayBills.mockReturnValue({ data: [] });
+  mockReminders.mockReturnValue({ data: [] });
   mockOwnerName.mockReturnValue({ data: 'Sai Kumar' });
   mockLatestBill.mockReturnValue({
     isPending: false,
@@ -56,6 +71,65 @@ beforeEach(() => {
   });
 });
 
+const payBill = (over: Record<string, unknown> = {}) => ({
+  bill_id: 'bill1',
+  flat_id: 'f1',
+  flat_number: 'A-101',
+  billing_month: '2027-03-01',
+  total_paise: 299600,
+  verified_paise: 0,
+  due_paise: 299600,
+  upi_amount: '2996.00',
+  status: 'unpaid',
+  latest_reason: null,
+  paid_by_cash: false,
+  payments: [],
+  ...over,
+});
+
+describe('OwnerHome bill and pay', () => {
+  it('shows amount due, Unpaid and Pay via UPI for an unpaid bill', async () => {
+    mockPayBills.mockReturnValue({ data: [payBill()] });
+    await renderWithProviders(<OwnerHome blockId="b1" flatId="f1" />);
+    expect(screen.getByTestId('bill-A-101')).toBeOnTheScreen();
+    expect(screen.getByTestId('bill-status')).toHaveTextContent('Unpaid');
+    expect(screen.getByTestId('pay-upi')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('report-paid'));
+    expect(mockPush).toHaveBeenLastCalledWith('/blocks/b1/pay/report?billId=bill1');
+  });
+
+  it('shows waiting without a Pay button', async () => {
+    mockPayBills.mockReturnValue({ data: [payBill({ status: 'waiting' })] });
+    await renderWithProviders(<OwnerHome blockId="b1" flatId="f1" />);
+    expect(screen.getByTestId('bill-status')).toHaveTextContent('Waiting for verification');
+    expect(screen.queryByTestId('pay-upi')).toBeNull();
+  });
+
+  it('shows partly paid with the remaining due', async () => {
+    mockPayBills.mockReturnValue({
+      data: [payBill({ status: 'partly_paid', verified_paise: 100000, due_paise: 199600 })],
+    });
+    await renderWithProviders(<OwnerHome blockId="b1" flatId="f1" />);
+    expect(screen.getByTestId('bill-status')).toHaveTextContent('Partly paid · ₹1,996 due');
+    expect(screen.getByTestId('pay-upi')).toBeOnTheScreen();
+  });
+
+  it('shows Paid and no Pay button once fully paid', async () => {
+    mockPayBills.mockReturnValue({
+      data: [payBill({ status: 'paid', verified_paise: 299600, due_paise: 0 })],
+    });
+    await renderWithProviders(<OwnerHome blockId="b1" flatId="f1" />);
+    expect(screen.getByTestId('bill-status')).toHaveTextContent('Paid');
+    expect(screen.queryByTestId('pay-upi')).toBeNull();
+  });
+
+  it('shows no bill yet when nothing has been generated', async () => {
+    mockLatestBill.mockReturnValue({ isPending: false, data: null });
+    await renderWithProviders(<OwnerHome blockId="b1" flatId="f1" />);
+    expect(screen.getByText('No bill has been generated yet.')).toBeOnTheScreen();
+  });
+});
+
 describe('OwnerHome', () => {
   it('shows the latest bill in the blue card with Indian formatting, four tiles and the bill lines', async () => {
     await renderWithProviders(<OwnerHome blockId="b1" flatId="f1" />);
@@ -76,9 +150,17 @@ describe('OwnerHome', () => {
     await fireEvent.press(screen.getByTestId('tile-bills'));
     expect(mockPush).toHaveBeenLastCalledWith('/blocks/b1/billing/bills');
     await fireEvent.press(screen.getByTestId('tile-pay'));
-    expect(mockPush).toHaveBeenLastCalledWith('/coming-soon?title=Pay');
+    expect(mockPush).toHaveBeenLastCalledWith('/blocks/b1/pay');
     await fireEvent.press(screen.getByTestId('tile-expenses'));
-    expect(mockPush).toHaveBeenLastCalledWith('/coming-soon?title=Expenses');
+    expect(mockPush).toHaveBeenLastCalledWith('/blocks/b1/expenses');
+  });
+
+  it('shows the payment details notice and dismisses it', async () => {
+    mockNotice.mockReturnValue({ data: '2026-12-20T10:00:00Z' });
+    await renderWithProviders(<OwnerHome blockId="b1" flatId="f1" />);
+    expect(screen.getByTestId('details-changed-notice')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('details-changed-ok'));
+    expect(mockAck).toHaveBeenCalled();
   });
 
   it('says no bill has been generated yet when there is none', async () => {
@@ -107,8 +189,43 @@ describe('AdminHome', () => {
     expect(mockPush).toHaveBeenLastCalledWith('/blocks/b1/billing');
     await fireEvent.press(screen.getByTestId('tile-tankers'));
     expect(mockPush).toHaveBeenLastCalledWith('/blocks/b1/tankers');
+    await fireEvent.press(screen.getByTestId('tile-expense'));
+    expect(mockPush).toHaveBeenLastCalledWith('/blocks/b1/expenses');
     await fireEvent.press(screen.getByTestId('tile-verify'));
-    expect(mockPush).toHaveBeenLastCalledWith('/coming-soon?title=Verify%20payments');
+    expect(mockPush).toHaveBeenLastCalledWith('/blocks/b1/payments');
+  });
+
+  it('opens the month dashboard for the billing month', async () => {
+    await renderWithProviders(<AdminHome blockId="b1" />);
+    await fireEvent.press(screen.getByTestId('home-dashboard'));
+    expect(mockPush).toHaveBeenLastCalledWith(
+      expect.stringMatching(/^\/blocks\/b1\/dashboard\?month=\d{4}-\d{2}-01$/),
+    );
+  });
+
+  it('shows no renewal card when nothing is due', async () => {
+    await renderWithProviders(<AdminHome blockId="b1" />);
+    expect(screen.queryByText('Contract renewals due')).toBeNull();
+  });
+
+  it('shows an AMC renewal reminder and opens the contract', async () => {
+    mockReminders.mockReturnValue({
+      data: [
+        {
+          amc_id: 'm1',
+          amc_type: 'generator',
+          vendor: 'Gen Co',
+          end_date: '2027-01-20',
+          days_left: 24,
+        },
+      ],
+    });
+    await renderWithProviders(<AdminHome blockId="b1" />);
+    expect(
+      screen.getByText('Generator AMC with Gen Co ends on 20 Jan 2027 – 24 days left'),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('reminder-m1'));
+    expect(mockPush).toHaveBeenLastCalledWith('/blocks/b1/amc/m1');
   });
 
   it('shows Up to date when every bill is current', async () => {

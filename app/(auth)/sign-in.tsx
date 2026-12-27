@@ -70,8 +70,8 @@ export default function SignInScreen() {
   const verifyCode = async () => {
     setError(null);
     const token = getValues('code').replace(/\s/g, '');
-    if (!/^\d{6}$/.test(token)) {
-      setError('Enter the 6-digit code from the email.');
+    if (!/^\d{6,8}$/.test(token)) {
+      setError('Enter the code from the email.');
       return;
     }
     const { error: e } = await supabase.auth.verifyOtp({
@@ -105,16 +105,14 @@ export default function SignInScreen() {
           {sentTo ? (
             <>
               <Text style={s.sent}>Check your email</Text>
-              <Text style={s.body}>
-                We sent a 6-digit code to {sentTo}. Enter it below to sign in.
-              </Text>
+              <Text style={s.body}>We sent a code to {sentTo}. Enter it below to sign in.</Text>
               <FormField
                 control={control}
                 name="code"
-                label="6-digit code"
+                label="Code from the email"
                 keyboardType="number-pad"
                 autoComplete="one-time-code"
-                maxLength={6}
+                maxLength={8}
               />
               <PrimaryButton onPress={() => void verifyCode()} testID="verify-code">
                 Verify and sign in

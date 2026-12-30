@@ -8,11 +8,18 @@ type AuthState = {
   session: Session | null;
   userId: string | null;
   email: string | null;
+  /** Full name saved on the profile (user_metadata.full_name), or null. */
+  name: string | null;
   loading: boolean;
   signOut: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
+
+function nameFromMetadata(meta: Record<string, unknown> | undefined): string | null {
+  const value = meta?.full_name;
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
@@ -41,6 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       userId: session?.user.id ?? null,
       email: session?.user.email ?? null,
+      name: nameFromMetadata(session?.user.user_metadata),
       loading,
       signOut: async () => {
         await supabase.auth.signOut();

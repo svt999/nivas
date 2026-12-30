@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Button, Divider, Text } from 'react-native-paper';
 
+import { displayPerson } from '@/lib/names';
 import { useStyles } from '@/theme/useAppTheme';
 
 import { useAuditLog } from './api';
@@ -71,7 +72,7 @@ export function HistoryList({
             <View style={styles.entry}>
               <Text variant="titleMedium">{title}</Text>
               <Text variant="bodyMedium" style={styles.meta}>
-                {formatWhen(entry.created_at)} · {entry.actor_email ?? 'System'}
+                {formatWhen(entry.created_at)} · {displayPerson(entry.actor_email, 'System')}
               </Text>
               {changes.map((line) => (
                 <Text key={line} variant="bodyLarge">

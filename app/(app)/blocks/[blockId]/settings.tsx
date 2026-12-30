@@ -157,7 +157,7 @@ export default function BlockSettingsScreen() {
           </Dialog.Actions>
         </Dialog>
       </Portal>
-      {access?.role === 'block_admin' ? (
+      {access?.isAdmin ? (
         <>
           <OutlinedButton
             icon="account-tie"
@@ -166,7 +166,11 @@ export default function BlockSettingsScreen() {
           >
             Secretary
           </OutlinedButton>
-          <TransferLink onPress={() => router.push(`/blocks/${blockId}/transfer-admin` as never)} />
+          {access.role === 'block_admin' ? (
+            <TransferLink
+              onPress={() => router.push(`/blocks/${blockId}/transfer-admin` as never)}
+            />
+          ) : null}
         </>
       ) : null}
     </ScrollView>

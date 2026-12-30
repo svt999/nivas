@@ -27,6 +27,7 @@ import { useSpendingHistory } from '@/features/expenses/api';
 import { useBlockAccess, useScope } from '@/features/scope/ScopeProvider';
 import { userMessage } from '@/lib/errors';
 import { paiseToRupeeInput } from '@/lib/format';
+import { displayPerson } from '@/lib/names';
 import { useStyles } from '@/theme/useAppTheme';
 
 /** One contract: owners view it; admins edit, mark paid or unpaid, and delete it. */
@@ -138,7 +139,7 @@ function EditAmc({ blockId, row }: { blockId: string; row: AmcRow }) {
             <IconRow
               key={h.id}
               icon="history"
-              label={`${h.action === 'insert' ? 'Added' : h.action === 'update' ? 'Changed' : 'Deleted'} by ${h.actor_email ?? 'unknown'}`}
+              label={`${h.action === 'insert' ? 'Added' : h.action === 'update' ? 'Changed' : 'Deleted'} by ${displayPerson(h.actor_email, 'unknown')}`}
               meta={new Date(h.created_at).toLocaleString()}
             />
           ))}

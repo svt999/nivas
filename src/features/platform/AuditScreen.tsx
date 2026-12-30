@@ -13,6 +13,7 @@ import { StatusChip } from '@/components/StatusChip';
 import { useTopBar } from '@/components/TopBarContext';
 import { toIsoDate } from '@/lib/dates';
 import { userMessage } from '@/lib/errors';
+import { displayPerson } from '@/lib/names';
 import { useStyles } from '@/theme/useAppTheme';
 
 import { describeAction, describeChanges, formatAuditTime } from './auditFormat';
@@ -140,7 +141,11 @@ function AuditEntryRow({ entry, changeStyle }: { entry: AuditEntry; changeStyle:
     <IconRow
       icon={entry.action.startsWith('view.') ? 'eye' : 'pencil'}
       label={describeAction(entry.action)}
-      meta={[formatAuditTime(entry.created_at), entry.apartment_name, entry.actor_email]
+      meta={[
+        formatAuditTime(entry.created_at),
+        entry.apartment_name,
+        displayPerson(entry.actor_email),
+      ]
         .filter(Boolean)
         .join(' · ')}
       chip={entry.acting ? <StatusChip tone="warn" label="Acting as admin" /> : undefined}

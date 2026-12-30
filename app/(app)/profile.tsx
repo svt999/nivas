@@ -7,6 +7,7 @@ import { OutlinedButton } from '@/components/OutlinedButton';
 import { StatusChip } from '@/components/StatusChip';
 import { useTopBar } from '@/components/TopBarContext';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { NameCard } from '@/features/auth/NameCard';
 import { SetPasswordCard } from '@/features/auth/SetPasswordCard';
 import { emailName } from '@/features/home/greeting';
 import { useOwnerName } from '@/features/home/api';
@@ -17,7 +18,7 @@ import { useStyles } from '@/theme/useAppTheme';
 /** Profile: who is signed in, their role, switching apartment or block, and sign out. */
 export default function ProfileScreen() {
   const router = useRouter();
-  const { email, signOut } = useAuth();
+  const { email, name: savedName, signOut } = useAuth();
   const { current, options, setBlock } = useScope();
   const ownerName = useOwnerName(current && !current.isAdmin ? current.ownedFlatIds[0] : undefined);
   useTopBar({ title: 'Profile' });
@@ -25,7 +26,7 @@ export default function ProfileScreen() {
     content: { padding: t.tokens.spacing.lg, gap: t.tokens.spacing.md },
   }));
 
-  const name = ownerName.data ?? emailName(email) ?? 'Resident';
+  const name = savedName ?? ownerName.data ?? emailName(email) ?? 'Resident';
   return (
     <ScrollView contentContainerStyle={s.content}>
       <DetailCard>
@@ -54,6 +55,7 @@ export default function ProfileScreen() {
           ))}
         </DetailCard>
       ) : null}
+      <NameCard />
       <SetPasswordCard />
       <OutlinedButton onPress={() => void signOut()} testID="sign-out">
         Sign out

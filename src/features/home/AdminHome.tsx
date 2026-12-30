@@ -18,18 +18,18 @@ import { monthLabel, monthStart } from '@/features/tankers/month';
 import { formatKl, formatPaise } from '@/lib/format';
 import { useStyles } from '@/theme/useAppTheme';
 
-import { emailName, greetingFor } from './greeting';
+import { greetingFor, greetingName } from './greeting';
 
 /** Admin Home: greeting, this month's tanker total in the blue card, four tiles and status cards. */
 export function AdminHome({ blockId }: { blockId: string }) {
   const router = useRouter();
-  const { email } = useAuth();
+  const { email, name } = useAuth();
   const month = monthStart(new Date());
   const billingMonth = previousMonth(new Date());
   const tankers = useMonthSummary(blockId, month);
   const sheet = useBillingSheet(blockId, billingMonth);
   const reminders = useAmcReminders(blockId);
-  useTopBar({ greeting: greetingFor(emailName(email)) });
+  useTopBar({ greeting: greetingFor(greetingName(name, email)) });
   const s = useStyles((t) => ({
     content: { padding: t.tokens.spacing.lg, gap: t.tokens.spacing.md },
   }));

@@ -1,3 +1,5 @@
+import { nameFromEmail } from '@/lib/names';
+
 /** First word of a person's name, or null when there is no name. */
 export function firstName(full: string | null | undefined): string | null {
   const word = (full ?? '').trim().split(/\s+/)[0];
@@ -6,9 +8,15 @@ export function firstName(full: string | null | undefined): string | null {
 
 /** "ravi.kumar@x.in" gives "Ravi"; null when the email has no usable name part. */
 export function emailName(email: string | null | undefined): string | null {
-  const local = (email ?? '').split('@')[0] ?? '';
-  const word = local.split(/[._\-+0-9]+/)[0] ?? '';
-  return word ? word.charAt(0).toUpperCase() + word.slice(1).toLowerCase() : null;
+  return nameFromEmail(email)?.first ?? null;
+}
+
+/** First name from the saved full name; the email's name part only when no name is saved. */
+export function greetingName(
+  fullName: string | null | undefined,
+  email: string | null | undefined,
+): string | null {
+  return firstName(fullName) ?? emailName(email);
 }
 
 /** Hour of the day (0-23) in India time (UTC+05:30, no daylight saving). */

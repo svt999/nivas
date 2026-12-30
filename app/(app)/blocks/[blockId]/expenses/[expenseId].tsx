@@ -27,6 +27,7 @@ import { lastEditor, useEnteredBy } from '@/features/secretary/useEnteredBy';
 import { monthLabel } from '@/features/tankers/month';
 import { userMessage } from '@/lib/errors';
 import { formatPaise, paiseToRupeeInput } from '@/lib/format';
+import { displayPerson } from '@/lib/names';
 import { useStyles } from '@/theme/useAppTheme';
 
 /** View an expense (everyone in the block) or edit and delete it (admins). */
@@ -193,7 +194,7 @@ function EditExpense({
             <IconRow
               key={h.id}
               icon="history"
-              label={`${h.action === 'insert' ? 'Added' : h.action === 'update' ? 'Changed' : 'Deleted'} by ${h.actor_email ?? 'unknown'}`}
+              label={`${h.action === 'insert' ? 'Added' : h.action === 'update' ? 'Changed' : 'Deleted'} by ${displayPerson(h.actor_email, 'unknown')}`}
               meta={new Date(h.created_at).toLocaleString()}
             />
           ))}

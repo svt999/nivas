@@ -1,4 +1,4 @@
-import { emailName, firstName, greetingFor } from '@/features/home/greeting';
+import { emailName, firstName, greetingFor, greetingName } from '@/features/home/greeting';
 
 describe('greeting', () => {
   it('uses the first word of an owner name', () => {
@@ -35,5 +35,13 @@ describe('greeting', () => {
     [0, 0, 'Good evening'],
   ])('%i:%i IST is %s', (h, m, expected) => {
     expect(greetingFor(null, ist(h, m))).toBe(expected);
+  });
+});
+
+describe('greetingName', () => {
+  it('prefers the saved full name, then the email name', () => {
+    expect(greetingName('Sai Kumar', 'x.y@z.in')).toBe('Sai');
+    expect(greetingName(null, 'ravi.kumar@x.in')).toBe('Ravi');
+    expect(greetingName('  ', null)).toBeNull();
   });
 });

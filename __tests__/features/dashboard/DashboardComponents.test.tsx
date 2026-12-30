@@ -72,9 +72,7 @@ describe('MonthDashboard', () => {
     );
     expect(screen.getByTestId('avg-rate')).toHaveTextContent('–');
     expect(screen.getByTestId('closing-balance')).toHaveTextContent('Not set');
-    expect(screen.getByTestId('month-status')).toHaveTextContent(
-      'Closed on 2026-12-02 by admin@example.com',
-    );
+    expect(screen.getByTestId('month-status')).toHaveTextContent('Closed on 2026-12-02 by Admin');
   });
 });
 

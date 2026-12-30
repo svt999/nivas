@@ -34,16 +34,20 @@ describe('replacementSchema', () => {
     expect(schema.safeParse({ newStart: '1', note: 'x'.repeat(501) }).success).toBe(false);
   });
 
-  it("accepts an optional old meter last reading, not below the previous reading", () => {
+  it('accepts an optional old meter last reading, not below the previous reading', () => {
     const withPrevious = replacementSchema(5, 2100);
     expect(withPrevious.safeParse({ oldFinal: '', newStart: '0', note: 'x' }).success).toBe(true);
-    expect(withPrevious.safeParse({ oldFinal: '2300', newStart: '0', note: 'x' }).success).toBe(true);
+    expect(withPrevious.safeParse({ oldFinal: '2300', newStart: '0', note: 'x' }).success).toBe(
+      true,
+    );
     const lower = withPrevious.safeParse({ oldFinal: '2000', newStart: '0', note: 'x' });
     expect(lower.success).toBe(false);
     if (!lower.success)
       expect(lower.error.issues[0]?.message).toBe(
         "The old meter's last reading cannot be lower than the previous reading.",
       );
-    expect(withPrevious.safeParse({ oldFinal: '23a', newStart: '0', note: 'x' }).success).toBe(false);
+    expect(withPrevious.safeParse({ oldFinal: '23a', newStart: '0', note: 'x' }).success).toBe(
+      false,
+    );
   });
 });

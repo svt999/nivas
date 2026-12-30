@@ -21,6 +21,7 @@ import { PaymentDetailsCard } from '@/features/payments/components/PaymentDetail
 import { PaymentDetailsForm } from '@/features/payments/components/PaymentDetailsForm';
 import { useBlockAccess } from '@/features/scope/ScopeProvider';
 import { userMessage } from '@/lib/errors';
+import { displayPerson } from '@/lib/names';
 import { useStyles } from '@/theme/useAppTheme';
 
 const FIELD_LABELS: Record<string, string> = {
@@ -127,7 +128,7 @@ export default function PaymentDetailsScreen() {
               key={`${row.changed_at}-${i}`}
               icon="history"
               label={changeText(row)}
-              meta={`${shortDate(row.changed_at.slice(0, 10))} · ${row.actor_email ?? 'Unknown'}`}
+              meta={`${shortDate(row.changed_at.slice(0, 10))} · ${displayPerson(row.actor_email, 'Unknown')}`}
               testID={`history-${i}`}
             />
           ))}

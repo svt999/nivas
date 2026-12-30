@@ -76,7 +76,7 @@ describe('HistoryList', () => {
       />,
     );
     expect(screen.getByText('Flat changed')).toBeOnTheScreen();
-    expect(screen.getByText(/admin@example\.com/)).toBeOnTheScreen();
+    expect(screen.getByText(/ Admin$| Admin\b/)).toBeOnTheScreen();
     expect(screen.getByText('Owner name: Ravi → Ravi Kumar')).toBeOnTheScreen();
   });
 

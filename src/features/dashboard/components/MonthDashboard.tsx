@@ -7,6 +7,7 @@ import { SummaryCard } from '@/components/SummaryCard';
 import { categoryIcon, categoryLabel } from '@/features/expenses/categories';
 import { monthLabel } from '@/features/tankers/month';
 import { formatPaise, formatPaiseOrDash } from '@/lib/format';
+import { displayPerson } from '@/lib/names';
 import { useStyles } from '@/theme/useAppTheme';
 
 import type { MonthSummary } from '../api';
@@ -17,7 +18,7 @@ import { WaterBalanceCard } from './WaterBalanceCard';
 export function closedLabel(s: MonthSummary): string {
   if (!s.is_closed) return 'Open';
   const date = s.closed_at ? s.closed_at.slice(0, 10) : '';
-  return `Closed on ${date}${s.closed_by_email ? ` by ${s.closed_by_email}` : ''}`;
+  return `Closed on ${date}${s.closed_by_email ? ` by ${displayPerson(s.closed_by_email)}` : ''}`;
 }
 
 /** Every figure of one month, as calculated by the database. */

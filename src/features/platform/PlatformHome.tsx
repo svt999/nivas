@@ -15,7 +15,7 @@ import { StatusChip } from '@/components/StatusChip';
 import { SummaryCard } from '@/components/SummaryCard';
 import { useTopBar } from '@/components/TopBarContext';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { emailName, greetingFor } from '@/features/home/greeting';
+import { greetingFor, greetingName } from '@/features/home/greeting';
 import { userMessage } from '@/lib/errors';
 import { groupIndian } from '@/lib/format';
 import { useStyles } from '@/theme/useAppTheme';
@@ -31,14 +31,14 @@ import {
 /** Super admin home: four platform counts, the apartment list, suspend and reactivate. */
 export function PlatformHome() {
   const router = useRouter();
-  const { email, signOut } = useAuth();
+  const { email, name, signOut } = useAuth();
   const overview = usePlatformOverview();
   const apartments = useApartmentList();
   const setStatus = useSetApartmentStatus();
   const [target, setTarget] = useState<ApartmentRow | null>(null);
   const [manageId, setManageId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  useTopBar({ greeting: greetingFor(emailName(email)) });
+  useTopBar({ greeting: greetingFor(greetingName(name, email)) });
   const s = useStyles((t) => ({
     content: { padding: t.tokens.spacing.lg, gap: t.tokens.spacing.md },
     body: { ...t.tokens.type.bodyLarge, color: t.tokens.colors.text },

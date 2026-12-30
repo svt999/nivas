@@ -103,11 +103,15 @@ export function TransferScreen({ scope, scopeId }: { scope: TransferScope; scope
               theirs.
             </Text>
           )}
-          {candidates.isPending ? (
+          {candidates.error ? (
+            <FormError message={userMessage(candidates.error)} testID="transfer-load-error" />
+          ) : candidates.isPending ? (
             <Text style={s.body}>Loading…</Text>
           ) : list.length === 0 ? (
             <Text style={s.body} testID="transfer-no-candidates">
-              No one can take over yet. Members must own a flat here and have signed in.
+              There is nobody to hand over to yet. The new admin must own a flat in this {scope} and
+              have signed in at least once. Add a flat, send the owner an invitation, and ask them
+              to sign in. Then come back here.
             </Text>
           ) : (
             <ChoiceList

@@ -161,7 +161,9 @@ describe('PaymentDetailsCard', () => {
   });
 
   it('hides the mobile row when no number is set', async () => {
-    await renderWithProviders(<PaymentDetailsCard details={{ ...details, payment_mobile: null }} />);
+    await renderWithProviders(
+      <PaymentDetailsCard details={{ ...details, payment_mobile: null }} />,
+    );
     expect(screen.queryByLabelText('Copy Payment mobile number')).toBeNull();
     expect(screen.getByLabelText('Copy UPI ID')).toBeOnTheScreen();
     expect(screen.getByLabelText('Copy Account number')).toBeOnTheScreen();

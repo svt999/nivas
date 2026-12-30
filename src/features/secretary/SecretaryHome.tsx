@@ -6,7 +6,7 @@ import { DetailCard } from '@/components/DetailCard';
 import { QuickActionTiles } from '@/components/QuickActionTiles';
 import { useTopBar } from '@/components/TopBarContext';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { emailName, greetingFor } from '@/features/home/greeting';
+import { greetingFor, greetingName } from '@/features/home/greeting';
 import type { SecretaryAccess } from '@/features/scope/api';
 import { useStyles } from '@/theme/useAppTheme';
 
@@ -23,8 +23,8 @@ export function SecretaryHome({
   secretary: SecretaryAccess;
 }) {
   const router = useRouter();
-  const { email } = useAuth();
-  useTopBar({ greeting: greetingFor(emailName(email)) });
+  const { email, name } = useAuth();
+  useTopBar({ greeting: greetingFor(greetingName(name, email)) });
   const s = useStyles((t) => ({
     content: { padding: t.tokens.spacing.lg, gap: t.tokens.spacing.md },
     body: { ...t.tokens.type.body, color: t.tokens.colors.text },

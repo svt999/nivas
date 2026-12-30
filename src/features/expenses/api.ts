@@ -30,6 +30,9 @@ export type ExpenseRow = {
   expense_date: string;
   note: string | null;
   receipt_path: string | null;
+  /** Feature 014: who entered and who last changed it. */
+  created_by?: string | null;
+  updated_by?: string | null;
 };
 
 export type HistoryRow = {
@@ -90,7 +93,7 @@ export function useExpense(blockId: string | undefined, expenseId: string | unde
         await supabase
           .from('expenses')
           .select(
-            'id, block_id, apartment_id, category, amount_paise, expense_date, note, receipt_path',
+            'id, block_id, apartment_id, category, amount_paise, expense_date, note, receipt_path, created_by, updated_by',
           )
           .eq('id', expenseId as string)
           .maybeSingle(),

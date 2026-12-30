@@ -52,12 +52,16 @@ Supabase's built-in mailer only delivers to your own team members and sends only
    2. Under authorised redirect URIs, add `https://<ref>.supabase.co/auth/v1/callback`.
    3. In Supabase, open **Authentication → Providers → Google**, paste the client ID and secret, and enable it.
 
-## 4. Deploy the invite function
+## 4. Deploy the Edge Functions
 
 ```sh
 npx supabase secrets set APP_URL=https://nivas.pages.dev
 npx supabase functions deploy send-owner-invite
+npx supabase functions deploy send-staff-invite
+npx supabase functions deploy platform-user-auth
 ```
+
+`platform-user-auth` handles the super admin's sign-in actions (deactivate, reactivate, change email, resend invite).
 
 Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` to deployed functions automatically, so you don't set them. `APP_URL` is where invitation emails send people.
 

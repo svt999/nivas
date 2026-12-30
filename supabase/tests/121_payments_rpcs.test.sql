@@ -135,10 +135,9 @@ select throws_ok($$ select public.record_cash_payment((select id from bill where
 select ok((select count(*) from public.audit_log where table_name = 'payments' and action = 'update') >= 3,
   'every review is in the audit log');
 
--- ================================================================ support read
+-- ================================================================ super admin not acting
 select tests.authenticate_as('super@test.local');
-select throws_ok($$ select public.support_read_block_collections((select a from ctx), date '2026-12-01') $$, '42501', null,
-  'super admin needs a support grant');
+select is(to_regprocedure('public.support_read_block_collections(uuid, date)'), null, 'support access read removed (0051)');
 
 select * from finish();
 rollback;

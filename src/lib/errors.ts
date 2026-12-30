@@ -47,6 +47,12 @@ const MESSAGES: Record<string, (d: Details) => string> = {
       ? `A ${d.digits}-digit meter reads at most ${'9'.repeat(d.digits)}.`
       : 'The reading is too large for this meter.',
   METER_LOCKED: () => 'This meter already has readings. Record a meter replacement instead.',
+  STARTING_VALUE_LOCKED: () =>
+    'The starting balance is locked after the first bill. Add an adjustment to correct it.',
+  MISSING_STARTING_READING: (d) =>
+    Array.isArray(d.flats) && d.flats.length > 0
+      ? `Enter a starting meter reading for: ${(d.flats as unknown[]).join(', ')}.`
+      : 'Enter a starting meter reading for every active flat first.',
   FLAT_HAS_HISTORY: () => 'This flat has history and can only be deactivated.',
   FREE_PLAN_FLAT_LIMIT: () =>
     'The free plan allows 30 flats. The paid plan adds more flats, more blocks, phone sign-in, reminders, PDF and Excel export.',
@@ -102,6 +108,30 @@ const MESSAGES: Record<string, (d: Details) => string> = {
     'PDF statements are part of the paid plan, along with more blocks and flats, phone sign-in, reminders and Excel export.',
   MONTH_CLOSED: () => "This month is closed and can't be changed.",
   NOT_FOUND: () => 'This item no longer exists.',
+  // Feature 013: admin role transfer.
+  TRANSFER_PENDING: () =>
+    'A transfer request is already waiting for an answer. Cancel it before sending a new one.',
+  TRANSFER_NOT_PENDING: () => 'This request is no longer waiting for an answer.',
+  NOT_ELIGIBLE: () =>
+    'This person cannot take over: they must own a flat here, have signed in, and be active.',
+  SUPERSEDED: () => 'This request ended because the admin changed.',
+  // Feature 014: block secretary.
+  NO_PERMISSION_CHOSEN: () => 'Choose at least one permission.',
+  INVALID_END_DATE: () => 'Pick today or a later date.',
+  // Feature 012: super admin control.
+  LAST_ADMIN: () =>
+    'Every block and apartment needs an admin. Reassign the admin to someone else first.',
+  ADMIN_EXISTS: () => 'This already has an admin. Use "Reassign admin" to change who it is.',
+  CROSS_APARTMENT: () => 'Users can only be moved within the same apartment.',
+  NOT_OWNER_IN_SCOPE: () => 'The new admin must own a flat there. Add them as an owner first.',
+  NOT_ACTING: () => "You are no longer acting as this apartment's admin.",
+  AUDIT_IMMUTABLE: () => "Audit log entries can't be changed or removed.",
+  ALREADY_JOINED: () => 'This person has already signed in, so no invitation is needed.',
+  ALREADY_MEMBER: () => 'This person already has that role.',
+  INVALID_ROLE: () => 'Choose a valid role for this person.',
+  INVALID_NAME: () => 'Enter a name of 1 to 100 characters.',
+  EMAIL_TAKEN: () => 'Another account already uses this email.',
+  AUTH_FAILED: () => "Sign-in settings couldn't be changed. Please try again.",
   NOT_ALLOWED: () => "You don't have permission to do this.",
   '42501': () => "You don't have permission to do this.",
 };

@@ -59,14 +59,14 @@ select public.save_meter_reading(
 select results_eq(
   $$ select new_water_paise from public.generate_bills((select a from ctx), date '2027-04-01') $$,
   $$ values (199600::bigint) $$,
-  '3,060,000 paise over 230,000 L: 15,000 L = 1,995.65 rupees rounds once to 1,996');
-select is((select water_charge_paise % 100 from public.bills where billing_month = date '2027-04-01'), 0::bigint,
-  'the water charge is a whole number of rupees');
+  '3,060,000 paise over 230,000 L: 15,000 L = 1,995.65 rupees; final bill rounded up to 2,996');
+select is((select total_paise % 100 from public.bills where billing_month = date '2027-04-01'), 0::bigint,
+  'the final bill is a whole number of rupees');
 
--- ------------------------------------------------------------ rounding only at the end
+-- ------------------------------------------------------------ rounding only at the end, always up
 select is(
-  (round(15000::numeric * 3060000 / 230000 / 100) * 100)::bigint, 199600::bigint,
-  'formula: one rounding, at the end');
+  public.round_up_to_rupee(15000::numeric * 3060000 / 230000), 199600::bigint,
+  'formula: one rounding, at the end, up');
 select isnt(
   (15 * round(3060000::numeric / 230 / 100) * 100)::bigint, 199600::bigint,
   'rounding the per-KL rate to a rupee first (133) would give a different, wrong answer (1,995)');

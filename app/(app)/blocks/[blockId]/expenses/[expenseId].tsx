@@ -21,7 +21,9 @@ import {
 import { categoryIcon, categoryLabel } from '@/features/expenses/categories';
 import { ExpenseForm } from '@/features/expenses/components/ExpenseForm';
 import { receiptUrl } from '@/features/expenses/receipts';
+import { canDo } from '@/features/scope/api';
 import { useBlockAccess, useScope } from '@/features/scope/ScopeProvider';
+import { lastEditor, useEnteredBy } from '@/features/secretary/useEnteredBy';
 import { monthLabel } from '@/features/tankers/month';
 import { userMessage } from '@/lib/errors';
 import { formatPaise, paiseToRupeeInput } from '@/lib/format';
@@ -34,6 +36,8 @@ export default function ExpenseScreen() {
   const access = useBlockAccess(blockId);
   const expense = useExpense(access ? blockId : undefined, expenseId);
   const row = expense.data;
+  const nameOf = useEnteredBy(access ? blockId : undefined, row ? [lastEditor(row)] : []);
+  const enteredBy = row ? nameOf(lastEditor(row)) : null;
   const receipt = useQuery({
     queryKey: ['receipt-url', row?.receipt_path ?? ''],
     enabled: !!row?.receipt_path,
@@ -41,7 +45,7 @@ export default function ExpenseScreen() {
     queryFn: () => receiptUrl(row?.receipt_path as string),
   });
   useTopBar({
-    title: access?.isAdmin ? 'Edit expense' : 'Expense',
+    title: canDo(access, 'expenses') ? 'Edit expense' : 'Expense',
     month: row ? monthLabel(`${row.expense_date.slice(0, 7)}-01`) : undefined,
   });
 
@@ -56,19 +60,29 @@ export default function ExpenseScreen() {
   }
   if (!row) return <CenteredMessage title="Not found" body="This item no longer exists." />;
 
-  return access.isAdmin ? (
+  return canDo(access, 'expenses') ? (
     <EditExpense
       blockId={blockId}
+      canSeeHistory={access.isAdmin}
+      enteredBy={enteredBy}
       apartmentId={access.apartmentId}
       row={row}
       receiptUri={receipt.data ?? null}
     />
   ) : (
-    <ViewExpense row={row} receiptUri={receipt.data ?? null} />
+    <ViewExpense row={row} receiptUri={receipt.data ?? null} enteredBy={enteredBy} />
   );
 }
 
-function ViewExpense({ row, receiptUri }: { row: ExpenseRow; receiptUri: string | null }) {
+function ViewExpense({
+  row,
+  receiptUri,
+  enteredBy,
+}: {
+  row: ExpenseRow;
+  receiptUri: string | null;
+  enteredBy: string | null;
+}) {
   const s = useStyles((t) => ({
     content: { padding: t.tokens.spacing.lg, gap: t.tokens.spacing.md },
     preview: {
@@ -87,6 +101,9 @@ function ViewExpense({ row, receiptUri }: { row: ExpenseRow; receiptUri: string 
           amount={formatPaise(row.amount_paise)}
         />
         {row.note ? <IconRow icon="note-text-outline" label={row.note} /> : null}
+        {enteredBy ? (
+          <IconRow icon="account-edit" label={`Entered by ${enteredBy}`} testID="entered-by" />
+        ) : null}
       </DetailCard>
       {receiptUri ? (
         <DetailCard title="Receipt">
@@ -105,11 +122,16 @@ function ViewExpense({ row, receiptUri }: { row: ExpenseRow; receiptUri: string 
 
 function EditExpense({
   blockId,
+  canSeeHistory,
+  enteredBy,
   apartmentId,
   row,
   receiptUri,
 }: {
   blockId: string;
+  /** The change history is admin-only (feature 014: a secretary edits without it). */
+  canSeeHistory: boolean;
+  enteredBy: string | null;
   apartmentId: string;
   row: ExpenseRow;
   receiptUri: string | null;
@@ -118,7 +140,7 @@ function EditExpense({
   const month = `${row.expense_date.slice(0, 7)}-01`;
   const update = useUpdateExpense(apartmentId, blockId, row);
   const remove = useDeleteExpense(blockId);
-  const history = useSpendingHistory(blockId);
+  const history = useSpendingHistory(blockId, canSeeHistory);
   const [serverError, setServerError] = useState<string | null>(null);
   const [uploadFailed, setUploadFailed] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -130,6 +152,11 @@ function EditExpense({
 
   return (
     <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+      {enteredBy ? (
+        <DetailCard>
+          <IconRow icon="account-edit" label={`Entered by ${enteredBy}`} testID="entered-by" />
+        </DetailCard>
+      ) : null}
       <DetailCard>
         <ExpenseForm
           month={month}

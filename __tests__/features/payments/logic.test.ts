@@ -45,6 +45,7 @@ describe('payment details schema', () => {
     accountNumber: '00123456789',
     ifsc: 'sbin0001234',
     upiId: 'Assoc.A@SBI',
+    paymentMobile: '',
   };
 
   it('normalises IFSC to upper case and UPI ID to lower case', () => {

@@ -10,7 +10,7 @@ grant select on ctx to authenticated;
 select tests.make_flat('Apartment X', 'A', 'A-1', p_owner_email => 'owner1@test.local');
 select tests.make_flat('Apartment X', 'A', 'A-2', p_owner_email => 'owner2@test.local');
 update public.flats set owner_name = 'Secret Name' where flat_number = 'A-2';
-select tests.make_flat('Apartment X', 'B', 'B-1', p_owner_email => 'ownerb@test.local');
+select tests.make_flat('Apartment X', 'B', 'B-1', p_owner_email => 'owner3@test.local');
 
 select tests.authenticate_as('ba.a@test.local');
 select public.add_tanker_delivery((select a from ctx), date '2026-11-01', date '2026-11-05', 10, 1400, 10, 'Vendor');
@@ -30,9 +30,9 @@ select is((select own_flat_id from r where flat_number = 'A-2'), null, 'no flat 
 select is((select own_flat_id from r where flat_number = 'A-1'),
           tests.flat_id('Apartment X', 'A', 'A-1'), 'own flat id returned');
 select is((select litres_used from r where flat_number = 'A-2'), 5000, 'other flat usage visible');
-select is((select total_paise from r where flat_number = 'A-2'),
-          (select b.total_paise from public.bills b join public.flats f on f.id = b.flat_id where f.flat_number = 'A-2'),
-          'other flat total visible');
+-- 5,000 L x (10 tankers x Rs 1,400 / 100,000 L) = Rs 700 water + Rs 1,000 fixed. Read as the owner,
+-- the bills table itself hides A-2, so compare with the known amount.
+select is((select total_paise from r where flat_number = 'A-2'), 170000::bigint, 'other flat total visible');
 
 -- Exactly the allowed columns: no names, phones, emails or payment status.
 select set_eq(
@@ -52,7 +52,7 @@ select is((select count(*) from public.owner_block_bills((select a from ctx), da
           'block admin sees the same list');
 
 -- Other block, other apartment, outsider: refused.
-select tests.authenticate_as('ownerb@test.local');
+select tests.authenticate_as('owner3@test.local');
 select throws_ok($$ select * from public.owner_block_bills((select a from ctx), date '2026-11-01') $$,
                  '42501', null, 'block B owner refused');
 select tests.authenticate_as('ba.b@test.local');

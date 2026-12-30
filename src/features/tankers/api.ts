@@ -15,6 +15,9 @@ export type DeliveryRow = {
   capacity_litres: number;
   vendor: string;
   note: string | null;
+  /** Feature 014: who entered and who last changed it. */
+  created_by?: string | null;
+  updated_by?: string | null;
 };
 
 /** Calculated by the database from totals; whole paise / litres, averages rounded once there. */
@@ -49,7 +52,7 @@ export function useDeliveries(blockId: string | undefined, month: string) {
         await supabase
           .from('tanker_deliveries')
           .select(
-            'id, block_id, delivery_date, tanker_count, rate_paise, capacity_litres, vendor, note',
+            'id, block_id, delivery_date, tanker_count, rate_paise, capacity_litres, vendor, note, created_by, updated_by',
           )
           .eq('block_id', blockId as string)
           .gte('delivery_date', month)

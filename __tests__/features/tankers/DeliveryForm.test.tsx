@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { DeliveryForm } from '@/features/tankers/components/DeliveryForm';
 
-import { renderWithProviders } from '../../testUtils';
+import { pickDate, renderWithProviders } from '../../testUtils';
 
 const defaults = { date: '2027-03-05', rate: '1400', capacityKl: '10' };
 
@@ -17,7 +17,7 @@ describe('DeliveryForm', () => {
     );
     expect(screen.getByLabelText('Rate per tanker').props.value).toBe('1400');
     expect(screen.getByLabelText('Capacity per tanker (KL)').props.value).toBe('10');
-    expect(screen.getByLabelText('Delivery date').props.value).toBe('2027-03-05');
+    expect(screen.getByLabelText('Delivery date').props.value).toBe('05 Mar 2027');
   });
 
   it('shows validation messages and does not submit invalid data', async () => {
@@ -26,13 +26,30 @@ describe('DeliveryForm', () => {
       <DeliveryForm month="2027-03-01" defaults={defaults} onSubmit={onSubmit} />,
     );
 
-    await type('Delivery date', '2027-04-01');
     await fireEvent.press(screen.getByTestId('save'));
 
     expect(await screen.findByText('Enter a whole number of tankers.')).toBeOnTheScreen();
     expect(screen.getByText('Enter the vendor name.')).toBeOnTheScreen();
-    expect(screen.getByText(/Choose a date inside the selected month/)).toBeOnTheScreen();
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('picks the date from a calendar limited to the selected month', async () => {
+    const onSubmit = jest.fn();
+    await renderWithProviders(
+      <DeliveryForm month="2027-03-01" defaults={defaults} onSubmit={onSubmit} />,
+    );
+    await pickDate('Delivery date', '2027-04-01');
+    expect(screen.getByLabelText('Delivery date').props.value).toBe('05 Mar 2027');
+    await pickDate('Delivery date', '2027-02-31');
+    expect(screen.getByLabelText('Delivery date').props.value).toBe('05 Mar 2027');
+    await pickDate('Delivery date', '2027-03-31');
+    expect(screen.getByLabelText('Delivery date').props.value).toBe('31 Mar 2027');
+
+    await type('Number of tankers', '2');
+    await type('Vendor', 'V');
+    await fireEvent.press(screen.getByTestId('save'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ date: '2027-03-31' });
   });
 
   it('submits with only the count and vendor typed, keeping the pre-filled values', async () => {

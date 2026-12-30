@@ -9,7 +9,7 @@ grant select on ctx to authenticated;
 
 select tests.make_flat('Apartment X', 'A', 'A-1', p_owner_email => 'owner1@test.local');
 select tests.make_flat('Apartment X', 'A', 'A-2', p_owner_email => 'owner2@test.local');
-select tests.make_flat('Apartment X', 'B', 'B-1', p_owner_email => 'ownerb@test.local');
+select tests.make_flat('Apartment X', 'B', 'B-1', p_owner_email => 'owner3@test.local');
 
 select tests.authenticate_as('ba.a@test.local');
 select public.add_tanker_delivery((select a from ctx), date '2026-11-01', date '2026-11-05', 10, 1400, 10, 'Vendor');
@@ -48,7 +48,7 @@ select tests.authenticate_as('ba.a@test.local');
 select is((select count(*) from public.my_payment_history((select a from ctx))), 0::bigint,
           'admin without flats sees no rows here');
 
-select tests.authenticate_as('ownerb@test.local');
+select tests.authenticate_as('owner3@test.local');
 select throws_ok($$ select * from public.my_payment_history((select a from ctx)) $$,
                  '42501', null, 'block B owner refused');
 select tests.authenticate_as('aa.y@test.local');

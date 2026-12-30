@@ -6,6 +6,7 @@ import { renderWithProviders } from '../../testUtils';
 
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ blockId: 'blk-a' }),
+  useRouter: () => ({ push: jest.fn() }),
 }));
 
 const mockAccess = jest.fn();

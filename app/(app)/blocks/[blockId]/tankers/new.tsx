@@ -5,6 +5,7 @@ import { ScrollView } from 'react-native';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { DetailCard } from '@/components/DetailCard';
 import { useTopBar } from '@/components/TopBarContext';
+import { canDo } from '@/features/scope/api';
 import { useBlockAccess } from '@/features/scope/ScopeProvider';
 import { useAddDelivery, usePrefill } from '@/features/tankers/api';
 import { DeliveryForm } from '@/features/tankers/components/DeliveryForm';
@@ -22,7 +23,7 @@ export default function NewDeliveryScreen() {
     : monthStart(new Date());
   const router = useRouter();
   const access = useBlockAccess(blockId);
-  const prefill = usePrefill(blockId, !!access?.isAdmin);
+  const prefill = usePrefill(blockId, canDo(access, 'tankers'));
   const add = useAddDelivery(blockId, month);
   const [serverError, setServerError] = useState<string | null>(null);
   useTopBar({ title: 'Add delivery', month: monthLabel(month) });
@@ -30,7 +31,7 @@ export default function NewDeliveryScreen() {
     content: { padding: t.tokens.spacing.lg, gap: t.tokens.spacing.md },
   }));
 
-  if (!access?.isAdmin) {
+  if (!canDo(access, 'tankers')) {
     return <CenteredMessage title="No access" body="Only block admins can add deliveries." />;
   }
   if (prefill.isPending) return <CenteredMessage loading />;

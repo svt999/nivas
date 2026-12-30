@@ -12,10 +12,12 @@ type Props = {
   summary: Summary;
   deliveries: DeliveryRow[];
   onOpenDelivery?: (delivery: DeliveryRow) => void;
+  /** Feature 014: name lookup for "Entered by". */
+  nameOf?: (userId: string | null) => string | null;
 };
 
 /** The month's running summary and the date-ordered delivery list (display only). */
-export function MonthContent({ summary, deliveries, onOpenDelivery }: Props) {
+export function MonthContent({ summary, deliveries, onOpenDelivery, nameOf }: Props) {
   const s = useStyles((t) => ({
     wrap: { gap: t.tokens.spacing.md },
     empty: { ...t.tokens.type.bodyLarge, color: t.tokens.colors.text, textAlign: 'center' },
@@ -33,6 +35,7 @@ export function MonthContent({ summary, deliveries, onOpenDelivery }: Props) {
             <DeliveryListItem
               key={d.id}
               delivery={d}
+              enteredBy={nameOf ? nameOf(d.updated_by ?? d.created_by ?? null) : null}
               onPress={onOpenDelivery ? () => onOpenDelivery(d) : undefined}
             />
           ))}

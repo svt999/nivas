@@ -10,8 +10,31 @@ import { AMOUNT_RE } from '@/features/expenses/schemas';
  */
 
 export const IFSC_RE = /^[A-Z]{4}0[A-Z0-9]{6}$/;
-export const UPI_ID_RE = /^[a-z0-9._-]{2,256}@[a-z][a-z0-9]{1,63}$/;
+/** Format only; lengths are checked separately, as in the database (0042 is_valid_upi_id). */
+export const UPI_ID_RE = /^[a-z0-9._-][a-z0-9._-]+@[a-z][a-z0-9]+$/;
 export const UPI_REF_RE = /^\d{12}$/;
+
+/** Same rule as public.is_valid_upi_id: 3-256 characters, name@handle, handle up to 64. */
+export function isValidUpiId(value: string): boolean {
+  const handle = value.split('@')[1] ?? '';
+  return (
+    value === value.toLowerCase() &&
+    value.length >= 3 &&
+    value.length <= 256 &&
+    UPI_ID_RE.test(value) &&
+    handle.length <= 64
+  );
+}
+
+/** Same rule as public.is_valid_account_number: 9-18 characters, digits only. */
+export function isValidAccountNumber(value: string): boolean {
+  return value.length >= 9 && value.length <= 18 && /^[0-9]+$/.test(value);
+}
+
+/** Same rule as public.is_valid_mobile: an Indian mobile, exactly 10 digits starting with 6-9. */
+export function isValidMobile(value: string): boolean {
+  return value.length === 10 && /^[6-9][0-9]+$/.test(value);
+}
 
 export type PaymentDetailsValues = {
   accountName: string;
@@ -19,6 +42,8 @@ export type PaymentDetailsValues = {
   accountNumber: string;
   ifsc: string;
   upiId: string;
+  /** Optional; only the apartment admin can set or change it. */
+  paymentMobile: string;
 };
 
 export const paymentDetailsSchema = z.object({
@@ -31,7 +56,7 @@ export const paymentDetailsSchema = z.object({
   accountNumber: z
     .string()
     .trim()
-    .regex(/^\d{9,18}$/, 'Enter the account number (9 to 18 digits).'),
+    .refine(isValidAccountNumber, 'Enter the account number (9 to 18 digits).'),
   ifsc: z
     .string()
     .trim()
@@ -41,7 +66,14 @@ export const paymentDetailsSchema = z.object({
     .string()
     .trim()
     .transform((v) => v.toLowerCase())
-    .pipe(z.string().regex(UPI_ID_RE, 'Enter a valid UPI ID, for example name@bank.')),
+    .pipe(z.string().refine(isValidUpiId, 'Enter a valid UPI ID, for example name@bank.')),
+  paymentMobile: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === '' || isValidMobile(v),
+      'Enter a 10-digit mobile number starting with 6, 7, 8 or 9.',
+    ),
 });
 
 const amountField = z

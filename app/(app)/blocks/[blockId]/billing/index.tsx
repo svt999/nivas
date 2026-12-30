@@ -11,7 +11,9 @@ import { useBillingSheet, useGenerateBills, useSaveReading } from '@/features/bi
 import { GenerateBar } from '@/features/billing/components/BillList';
 import { ReadingRow } from '@/features/billing/components/ReadingRow';
 import { previousMonth } from '@/features/billing/reading';
+import { canDo } from '@/features/scope/api';
 import { useBlockAccess, useScope } from '@/features/scope/ScopeProvider';
+import { lastEditor, useEnteredBy, useReadingAuthors } from '@/features/secretary/useEnteredBy';
 import { useMonthSummary } from '@/features/tankers/api';
 import { MonthPicker } from '@/features/tankers/components/MonthPicker';
 import { monthLabel, shiftMonth } from '@/features/tankers/month';
@@ -30,12 +32,18 @@ export default function BillingScreen() {
   const router = useRouter();
   const scope = useScope();
   const access = useBlockAccess(blockId);
-  const isAdmin = !!access?.isAdmin;
+  // Feature 014: the readings sheet is for whoever may enter readings or generate bills.
+  const isAdmin = canDo(access, 'readings') || canDo(access, 'bills');
+  const canEnterReadings = canDo(access, 'readings');
+  const canGenerate = canDo(access, 'bills');
   const [month, setMonth] = useState(() => previousMonth(new Date()));
   const [generateError, setGenerateError] = useState<string | null>(null);
   const sheet = useBillingSheet(blockId, month, isAdmin);
   const summary = useMonthSummary(isAdmin ? blockId : undefined, month);
   const save = useSaveReading(blockId, month);
+  const authors = useReadingAuthors(blockId, month, isAdmin);
+  const authorOf = new Map((authors.data ?? []).map((a) => [a.flat_id, lastEditor(a)]));
+  const nameOf = useEnteredBy(blockId, [...authorOf.values()]);
   const generate = useGenerateBills(blockId, month);
   useTopBar({ title: 'Meter readings', month: monthLabel(month) });
   const s = useStyles((t) => ({
@@ -110,9 +118,16 @@ export default function BillingScreen() {
       ListEmptyComponent={
         <CenteredMessage title="No active flats" body="Add flats to this block first." />
       }
-      renderItem={({ item }) => <ReadingRow row={item} onSave={(a) => save.mutateAsync(a)} />}
+      renderItem={({ item }) => (
+        <ReadingRow
+          row={item}
+          onSave={(a) => save.mutateAsync(a)}
+          readOnly={!canEnterReadings}
+          enteredBy={nameOf(authorOf.get(item.flat_id))}
+        />
+      )}
       ListFooterComponent={
-        rows.length > 0 ? (
+        rows.length > 0 && canGenerate ? (
           <View style={s.footer}>
             <GenerateBar
               missing={missing}

@@ -4,12 +4,15 @@ import { useForm, useWatch } from 'react-hook-form';
 import { ScrollView } from 'react-native';
 import { HelperText, Text } from 'react-native-paper';
 
+import { useRouter } from 'expo-router';
+
 import { BigButton } from '@/components/BigButton';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { DetailCard } from '@/components/DetailCard';
 import { useTopBar } from '@/components/TopBarContext';
 import { AuditHistory } from '@/features/audit/AuditHistory';
 import { useScope } from '@/features/scope/ScopeProvider';
+import { TransferLink } from '@/features/transfer/TransferScreen';
 import { useApartmentSettings, useSetApartmentSettings } from '@/features/settings/api';
 import { SettingsFields } from '@/features/settings/components/SettingsFields';
 import {
@@ -23,6 +26,7 @@ import { useStyles } from '@/theme/useAppTheme';
 /** Apartment default settings (US3). Only apartment admins can open it. */
 export default function ApartmentSettingsScreen() {
   const { current, loading } = useScope();
+  const router = useRouter();
   const apartmentId = current?.isApartmentAdmin ? current.apartmentId : undefined;
   const settings = useApartmentSettings(apartmentId);
   const save = useSetApartmentSettings(apartmentId ?? '');
@@ -110,6 +114,7 @@ export default function ApartmentSettingsScreen() {
         </HelperText>
       ) : null}
 
+      <TransferLink onPress={() => router.push('/apartment/transfer-admin' as never)} />
       <AuditHistory tables={['apartment_settings']} rowId={current.apartmentId} />
     </ScrollView>
   );

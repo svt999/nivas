@@ -10,6 +10,7 @@ import { FormError } from '@/components/FormError';
 import { IconRow } from '@/components/IconRow';
 import { OutlinedButton } from '@/components/OutlinedButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { QuickActionTiles } from '@/components/QuickActionTiles';
 import { StatusChip } from '@/components/StatusChip';
 import { SummaryCard } from '@/components/SummaryCard';
 import { useTopBar } from '@/components/TopBarContext';
@@ -94,6 +95,25 @@ export function PlatformHome() {
           amountTestID="count-users"
         />
       </DetailCard>
+
+      <QuickActionTiles
+        tiles={[
+          {
+            key: 'apartments',
+            icon: 'office-building-cog',
+            label: 'Apartments',
+            onPress: () => router.push('/admin/apartments' as never),
+            testID: 'tile-apartments',
+          },
+          {
+            key: 'audit',
+            icon: 'clipboard-text-clock',
+            label: 'Audit log',
+            onPress: () => router.push('/admin/audit' as never),
+            testID: 'tile-audit',
+          },
+        ]}
+      />
 
       <PrimaryButton
         icon="plus"

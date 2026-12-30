@@ -1,6 +1,7 @@
 import { Image } from 'react-native';
 import { Text } from 'react-native-paper';
 
+import { CopyField } from '@/components/CopyField';
 import { DetailCard } from '@/components/DetailCard';
 import { IconRow } from '@/components/IconRow';
 import { useStyles } from '@/theme/useAppTheme';
@@ -33,10 +34,17 @@ export function PaymentDetailsCard({ details }: { details: PaymentDetails }) {
           <Text style={s.hint}>Scan with any UPI app if the button does not open one.</Text>
         </>
       ) : null}
-      <IconRow icon="at" label="UPI ID" meta={details.upi_id} testID="details-upi" />
+      <CopyField label="UPI ID" value={details.upi_id} testID="details-upi" />
+      {details.payment_mobile ? (
+        <CopyField
+          label="Payment mobile number"
+          value={details.payment_mobile}
+          testID="details-mobile"
+        />
+      ) : null}
       <IconRow icon="account" label="Account name" meta={details.account_name} />
       <IconRow icon="bank" label="Bank" meta={details.bank_name} />
-      <IconRow icon="numeric" label="Account number" meta={details.account_number} />
+      <CopyField label="Account number" value={details.account_number} testID="details-account" />
       <IconRow icon="barcode" label="IFSC" meta={details.ifsc} />
     </DetailCard>
   );

@@ -29,6 +29,7 @@ const FIELD_LABELS: Record<string, string> = {
   account_number: 'Account number',
   ifsc: 'IFSC',
   upi_id: 'UPI ID',
+  payment_mobile: 'Payment mobile number',
   qr_path: 'QR code',
 };
 
@@ -94,6 +95,7 @@ export default function PaymentDetailsScreen() {
             accountNumber: d?.account_number ?? '',
             ifsc: d?.ifsc ?? '',
             upiId: d?.upi_id ?? '',
+            paymentMobile: d?.payment_mobile ?? '',
           }}
           existingQr={d?.qr_path ? { path: d.qr_path, url: qrUrl.data ?? null } : null}
           submitting={save.isPending}

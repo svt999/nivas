@@ -11,9 +11,17 @@ import {
 
 import { useAuth } from '@/features/auth/AuthProvider';
 
-import { describeLostAccess, useMyScopeOptions, type ScopeOption } from './api';
+import {
+  applyView,
+  canSwitchView,
+  describeLostAccess,
+  useMyScopeOptions,
+  type ScopeOption,
+  type ScopeView,
+} from './api';
 
 const STORAGE_KEY = 'nivas.selectedBlockId';
+const VIEW_KEY = 'nivas.views';
 
 type ScopeState = {
   options: ScopeOption[];
@@ -21,6 +29,12 @@ type ScopeState = {
   loading: boolean;
   error: unknown;
   setBlock: (blockId: string) => void;
+  /** Feature 013: 'admin' or an owned flat id, for users who are admin and owner here. */
+  view: ScopeView;
+  canSwitch: boolean;
+  /** The block option before the view is applied (admin rights, all owned flats). */
+  base: ScopeOption | null;
+  setView: (view: ScopeView) => void;
   refresh: () => Promise<unknown>;
   /** Plain-language message after the user lost a role, until dismissed. */
   notice: string | null;
@@ -36,9 +50,18 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [restored, setRestored] = useState(false);
 
+  const [views, setViews] = useState<Record<string, ScopeView>>({});
+
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY)
-      .then((value) => setSelected(value))
+    Promise.all([AsyncStorage.getItem(STORAGE_KEY), AsyncStorage.getItem(VIEW_KEY)])
+      .then(([value, savedViews]) => {
+        setSelected(value);
+        try {
+          setViews(savedViews ? (JSON.parse(savedViews) as Record<string, ScopeView>) : {});
+        } catch {
+          setViews({});
+        }
+      })
       .finally(() => setRestored(true));
   }, []);
 
@@ -59,9 +82,22 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
     if (lost) setNotice(lost);
   }
   const clearNotice = useCallback(() => setNotice(null), []);
-  const current = useMemo(
+  const base = useMemo(
     () => options.find((o) => o.blockId === selected) ?? options[0] ?? null,
     [options, selected],
+  );
+  const view = (base && views[base.blockId]) || 'admin';
+  const current = useMemo(() => (base ? applyView(base, view) : null), [base, view]);
+  const setView = useCallback(
+    (next: ScopeView) => {
+      if (!base) return;
+      setViews((prev) => {
+        const updated = { ...prev, [base.blockId]: next };
+        void AsyncStorage.setItem(VIEW_KEY, JSON.stringify(updated));
+        return updated;
+      });
+    },
+    [base],
   );
 
   const value = useMemo<ScopeState>(
@@ -71,6 +107,10 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
       loading: !restored || query.isPending,
       error: query.error,
       setBlock,
+      view,
+      canSwitch: canSwitchView(base),
+      base,
+      setView,
       refresh: query.refetch,
       notice,
       clearNotice,
@@ -82,6 +122,9 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
       query.isPending,
       query.error,
       setBlock,
+      view,
+      base,
+      setView,
       query.refetch,
       notice,
       clearNotice,

@@ -15,6 +15,8 @@ select tests.make_flat('Apartment X', 'A', 'A-104', 'Two Owners', 'owner2@test.l
 select tests.make_membership('owner3@test.local', 'owner', 'Apartment X', 'A', tests.flat_id('Apartment X', 'A', 'A-104'));
 select tests.make_flat('Apartment X', 'B', 'B-201', 'Admin B', 'ba.b@test.local', p_owner_email => 'ba.b@test.local');
 select tests.make_flat('Apartment X', 'B', 'B-202', 'Owner Four', 'owner4@test.local', p_owner_email => 'owner4@test.local');
+-- Feature 013: only members who have signed in can be offered the admin role.
+update auth.users set last_sign_in_at = now() where email like '%@test.local';
 
 create function pg_temp.active_roles(p_email text)
 returns text language sql security definer as $$
@@ -58,10 +60,17 @@ select throws_ok(format($$ select public.transfer_block_admin(%L) $$, tests.flat
 select throws_ok(format($$ select public.transfer_block_admin(%L) $$, tests.flat_id('Apartment X', 'A', 'A-104')),
   'P0001', 'NOT_A_JOINED_OWNER', 'a flat with two joined owners is ambiguous');
 
--- ------------------------------------------------------------------ handover by the apartment admin
+-- ------------------------------------------------------------------ handover is a request (feature 013)
 select tests.authenticate_as('aa.x@test.local');
+select throws_ok(format($$ select public.transfer_block_admin(%L) $$, tests.flat_id('Apartment X', 'A', 'A-102')),
+  '42501', 'NOT_ALLOWED', 'the apartment admin cannot take an occupied block admin role away');
+select tests.authenticate_as('ba.a@test.local');
 select lives_ok(format($$ select public.transfer_block_admin(%L) $$, tests.flat_id('Apartment X', 'A', 'A-102')),
-  'the apartment admin makes A-102''s owner the block admin');
+  'the block admin asks A-102''s owner to take over');
+select is(pg_temp.block_admin('A'), 'ba.a@test.local', 'nothing changes until the request is accepted');
+select tests.authenticate_as('owner1@test.local');
+select is(public.accept_admin_transfer((select id from public.admin_transfer_requests where status = 'pending')),
+  'accepted', 'owner1 accepts');
 select is(pg_temp.block_admin('A'), 'owner1@test.local', 'owner1 is now the only block admin of A');
 select is(pg_temp.active_roles('ba.a@test.local'), 'owner:A-101', 'the old admin keeps only their owner role');
 select is(pg_temp.active_roles('owner1@test.local'), 'block_admin,owner:A-102', 'the new admin is admin and owner');
@@ -76,7 +85,10 @@ select throws_ok(format($$ select public.transfer_block_admin(%L) $$, tests.flat
 -- ------------------------------------------------------------------ handover by the current block admin
 select tests.authenticate_as('owner1@test.local');
 select lives_ok(format($$ select public.transfer_block_admin(%L) $$, tests.flat_id('Apartment X', 'A', 'A-101')),
-  'the current block admin hands the role back to A-101''s owner');
+  'the current block admin asks A-101''s owner to take the role back');
+select tests.authenticate_as('ba.a@test.local');
+select is(public.accept_admin_transfer((select id from public.admin_transfer_requests where status = 'pending')),
+  'accepted', 'ba.a accepts');
 select is(pg_temp.block_admin('A'), 'ba.a@test.local', 'ba.a is block admin again');
 select is(pg_temp.active_roles('owner1@test.local'), 'owner:A-102', 'owner1 is a plain owner again');
 
@@ -133,8 +145,8 @@ select is(pg_temp.block_admin('B'), 'owner4@test.local', 'owner4 stays block adm
 select tests.clear_authentication();
 select ok(exists (select 1 from public.audit_log
                    where table_name = 'memberships' and action = 'insert'
-                     and new_values ->> 'role' = 'block_admin' and actor_id = tests.user_id('aa.x@test.local')),
-  'appointing a block admin is audited');
+                     and new_values ->> 'role' = 'block_admin' and actor_id = tests.user_id('owner1@test.local')),
+  'taking over the block admin role is audited');
 select ok(exists (select 1 from public.audit_log
                    where table_name = 'memberships' and action = 'update'
                      and new_values ? 'ended_at' and actor_id = tests.user_id('aa.x@test.local')),

@@ -43,7 +43,7 @@ select throws_ok(format($$ select public.delete_tanker_delivery(%L) $$, (select 
 select throws_ok(format($$ insert into public.tanker_deliveries (apartment_id, block_id, delivery_date, tanker_count, rate_paise, capacity_litres, vendor)
   values (%L, %L, date '2027-03-07', 1, 1, 1000, 'V') $$, tests.apartment_id('Apartment X'), (select a from ctx)),
   '42501', null, 'owner direct insert refused by RLS');
-select is((with u as (update public.tanker_deliveries set vendor = 'Hacked' returning 1) select count(*)::int from u), 0,
+select is(tests.rows_affected($$ update public.tanker_deliveries set vendor = 'Hacked' $$), 0,
   'owner direct update changes nothing');
 select throws_ok($$ select * from public.tanker_history((select a from ctx)) $$, '42501', 'NOT_ALLOWED',
   'owner cannot read history');
@@ -97,35 +97,9 @@ select throws_ok($$ delete from public.audit_log $$, '42501', null, 'audit rows 
 -- ---------------------------------------------------------------- super admin
 select tests.authenticate_as('super@test.local');
 select is((select count(*)::int from public.tanker_deliveries), 0, 'super admin reads no deliveries directly');
-select throws_ok($$ select * from public.support_read_tanker_summary((select a from ctx), date '2027-03-01') $$,
-  '42501', 'NOT_ALLOWED', 'no grant: support summary refused');
-
-select tests.clear_authentication();
-insert into public.support_access (apartment_id, hours, starts_at, expires_at, granted_by)
-values (tests.apartment_id('Apartment X'), 2, now(), now() + interval '2 hours', tests.user_id('aa.x@test.local'));
-
-select tests.authenticate_as('aa.y@test.local');
-select throws_ok($$ select * from public.support_read_tanker_summary((select a from ctx), date '2027-03-01') $$,
-  '42501', 'NOT_ALLOWED', 'non-super-admin cannot use the support function');
 select tests.authenticate_as('super@test.local');
-select lives_ok($$ select * from public.support_read_tanker_summary((select a from ctx), date '2027-03-01') $$,
-  'active grant: support summary works');
-select is((select count(*)::int from public.tanker_deliveries), 0, 'a grant still gives no direct table read');
-select tests.clear_authentication();
-select is((select count(*)::int from public.support_access_log where event = 'used' and detail->>'read' = 'tanker_month_summary'),
-  1, 'the support read was logged');
-
-update public.support_access set expires_at = now() - interval '1 minute', starts_at = now() - interval '2 hours'
- where apartment_id = tests.apartment_id('Apartment X');
-select tests.authenticate_as('super@test.local');
-select throws_ok($$ select * from public.support_read_tanker_summary((select a from ctx), date '2027-03-01') $$,
-  '42501', 'NOT_ALLOWED', 'expired grant: support summary refused');
-select tests.clear_authentication();
-update public.support_access set expires_at = now() + interval '1 hour', starts_at = now() - interval '1 hour',
-  revoked_at = now() where apartment_id = tests.apartment_id('Apartment X');
-select tests.authenticate_as('super@test.local');
-select throws_ok($$ select * from public.support_read_tanker_summary((select a from ctx), date '2027-03-01') $$,
-  '42501', 'NOT_ALLOWED', 'revoked grant: support summary refused');
+select is((select count(*)::int from public.tanker_deliveries), 0, 'super admin not acting reads no deliveries');
+select is(to_regprocedure('public.support_read_tanker_summary(uuid, date)'), null, 'support access read removed (0051)');
 -- ---------------------------------------------------------------- suspended apartment
 select tests.clear_authentication();
 update public.apartments set status = 'suspended', suspended_at = now() where id = tests.apartment_id('Apartment X');

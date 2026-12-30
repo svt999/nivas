@@ -121,6 +121,8 @@ begin
   delete from auth.users where email like '%@test.local';
   truncate table public.apartments cascade;
   truncate table public.audit_log;
+  truncate table public.platform_audit_log;
+  truncate table public.platform_acting_sessions;
 
   perform tests.create_user(e) from unnest(array[
     'aa.x@test.local', 'ba.a@test.local', 'ba.b@test.local', 'aa.y@test.local', 'super@test.local',
@@ -190,6 +192,48 @@ begin
   execute p_sql;
   get diagnostics v_count = row_count;
   return v_count;
+end;
+$$;
+
+-- Feature 014: make p_email the secretary of the block directly (as superuser), with the given
+-- permissions ('readings', 'tankers', 'expenses', 'payments', 'bills') and optional end date.
+-- The block admin of the block is recorded as appointed_by.
+create or replace function tests.make_secretary(
+  p_email text, p_apartment text, p_block text, p_permissions text[], p_ends_on date default null)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_block uuid := tests.block_id(p_apartment, p_block);
+  v_id uuid;
+begin
+  v_id := tests.make_membership(p_email, 'secretary', p_apartment, p_block);
+  insert into public.secretary_permissions
+    (membership_id, block_id, apartment_id, appointed_by,
+     can_readings, can_tankers, can_expenses, can_payments, can_bills, ends_on)
+  values (v_id, v_block, tests.apartment_id(p_apartment),
+          coalesce((select m.user_id from public.memberships m
+                     where m.block_id = v_block and m.role = 'block_admin' and m.ended_at is null),
+                   tests.user_id(p_email)),
+          'readings' = any(p_permissions), 'tankers' = any(p_permissions),
+          'expenses' = any(p_permissions), 'payments' = any(p_permissions),
+          'bills' = any(p_permissions), p_ends_on);
+  return v_id;
+end;
+$$;
+
+-- True when the statement raises any error (for refusals that may come from RLS or a raise).
+create or replace function tests.raises(p_sql text)
+returns boolean
+language plpgsql
+as $$
+begin
+  execute p_sql;
+  return false;
+exception when others then
+  return true;
 end;
 $$;
 

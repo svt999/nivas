@@ -8,6 +8,7 @@ const mockScope = {
   loading: false,
   current: null as unknown,
 };
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('@/features/scope/ScopeProvider', () => ({
   useScope: () => mockScope,
 }));

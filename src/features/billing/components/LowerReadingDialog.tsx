@@ -14,7 +14,7 @@ type Props = {
   current: number;
   digits: number;
   onRolledOver: () => void;
-  onReplaced: (values: { newStart: string; note: string }) => void;
+  onReplaced: (values: { newStart: string; note: string; oldFinal?: string }) => void;
   onDismiss: () => void;
 };
 
@@ -30,6 +30,7 @@ export function LowerReadingDialog({
 }: Props) {
   const [replacing, setReplacing] = useState(false);
   const [newStart, setNewStart] = useState('');
+  const [oldFinal, setOldFinal] = useState('');
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
   const styles = useStyles((t) => ({ gap: { marginTop: t.tokens.spacing.md } }));
@@ -42,13 +43,17 @@ export function LowerReadingDialog({
   };
 
   const submitReplacement = () => {
-    const parsed = replacementSchema(digits).safeParse({ newStart, note });
+    const parsed = replacementSchema(digits, previous).safeParse({ oldFinal, newStart, note });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? 'Check the values.');
       return;
     }
     setError(null);
-    onReplaced({ newStart: parsed.data.newStart, note: parsed.data.note });
+    onReplaced({
+      newStart: parsed.data.newStart,
+      note: parsed.data.note,
+      oldFinal: parsed.data.oldFinal || undefined,
+    });
   };
 
   return (
@@ -58,6 +63,19 @@ export function LowerReadingDialog({
         <Dialog.Content>
           {replacing ? (
             <>
+              <TextInput
+                mode="outlined"
+                label="Old meter last reading (optional)"
+                accessibilityLabel="Old meter last reading"
+                value={oldFinal}
+                onChangeText={setOldFinal}
+                keyboardType="number-pad"
+                maxLength={digits}
+                testID="old-final"
+              />
+              <HelperText type="info" visible>
+                {`Previous reading ${previous}. Litres on the old meter are added to this month.`}
+              </HelperText>
               <TextInput
                 mode="outlined"
                 label="New meter starting reading"

@@ -6,7 +6,9 @@ import { CenteredMessage } from '@/components/CenteredMessage';
 import { OutlinedButton } from '@/components/OutlinedButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useTopBar } from '@/components/TopBarContext';
+import { canDo } from '@/features/scope/api';
 import { useBlockAccess, useScope } from '@/features/scope/ScopeProvider';
+import { lastEditor, useEnteredBy } from '@/features/secretary/useEnteredBy';
 import { useDeliveries, useMonthSummary } from '@/features/tankers/api';
 import { MonthContent } from '@/features/tankers/components/MonthContent';
 import { MonthPicker } from '@/features/tankers/components/MonthPicker';
@@ -23,6 +25,10 @@ export default function TankerMonthScreen() {
   const [month, setMonth] = useState(() => monthStart(new Date()));
   const deliveries = useDeliveries(access ? blockId : undefined, month);
   const summary = useMonthSummary(access ? blockId : undefined, month);
+  const nameOf = useEnteredBy(
+    access ? blockId : undefined,
+    (deliveries.data ?? []).map((d) => lastEditor(d)),
+  );
   useTopBar({ title: 'Water tankers', month: monthLabel(month) });
   const s = useStyles((t) => ({
     content: { padding: t.tokens.spacing.lg, gap: t.tokens.spacing.md },
@@ -56,7 +62,9 @@ export default function TankerMonthScreen() {
   } else if (deliveries.isPending || summary.isPending || !summary.data) {
     body = <CenteredMessage loading />;
   } else {
-    body = <MonthContent summary={summary.data} deliveries={deliveries.data ?? []} />;
+    body = (
+      <MonthContent summary={summary.data} deliveries={deliveries.data ?? []} nameOf={nameOf} />
+    );
   }
 
   return (
@@ -67,7 +75,7 @@ export default function TankerMonthScreen() {
         onNext={() => setMonth(shiftMonth(month, 1))}
       />
       {body}
-      {access.isAdmin ? (
+      {canDo(access, 'tankers') ? (
         <PrimaryButton
           icon="plus"
           onPress={() => router.push(`/blocks/${blockId}/tankers/new?month=${month}`)}

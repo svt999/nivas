@@ -5,6 +5,7 @@ import { Dialog, Portal } from 'react-native-paper';
 
 import { DialogButton } from '@/components/DialogButton';
 import { FormError } from '@/components/FormError';
+import { DateField } from '@/components/DateField';
 import { FormField } from '@/components/FormField';
 
 import { cashSchema, type CashValues } from '../schemas';
@@ -54,13 +55,7 @@ export function CashDialog({
             keyboardType="decimal-pad"
             maxLength={15}
           />
-          <FormField
-            control={control}
-            name="paidOn"
-            label="Date received"
-            hint="YYYY-MM-DD."
-            maxLength={10}
-          />
+          <DateField control={control} name="paidOn" label="Date received" maxDate={today} />
           <FormField control={control} name="note" label="Note (optional)" maxLength={500} />
           <FormError message={serverError} />
         </Dialog.ScrollArea>

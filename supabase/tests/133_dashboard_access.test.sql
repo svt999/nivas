@@ -34,8 +34,7 @@ select throws_ok($$ select public.block_month_summary((select a from ctx), date 
 
 select tests.authenticate_as('super@test.local');
 select throws_ok($$ select public.block_month_summary((select a from ctx), date '2026-11-01') $$, '42501', null, 'super admin refused');
-select throws_ok($$ select public.support_read_block_summary((select a from ctx), date '2026-11-01') $$, '42501', null,
-  'super admin needs a support grant');
+select is(to_regprocedure('public.support_read_block_summary(uuid, date)'), null, 'support access read removed (0051)');
 select is((select count(*)::int from public.month_closes), 0, 'super admin reads no close rows');
 
 -- Direct writes refused even for the admin.

@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { View } from 'react-native';
 
 import { FormError } from '@/components/FormError';
+import { DateField } from '@/components/DateField';
 import { FormField } from '@/components/FormField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 
@@ -66,12 +67,12 @@ export function DeliveryForm({ month, defaults, onSubmit, submitting, serverErro
         keyboardType="decimal-pad"
         maxLength={6}
       />
-      <FormField
+      <DateField
         control={control}
         name="date"
         label="Delivery date"
-        hint="Format YYYY-MM-DD, inside the selected month."
-        maxLength={10}
+        month={month}
+        hint="Pick a day in the selected month."
       />
       <FormField control={control} name="note" label="Note (optional)" maxLength={500} />
 

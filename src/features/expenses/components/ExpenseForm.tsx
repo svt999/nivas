@@ -5,6 +5,7 @@ import { Image, View } from 'react-native';
 import { Chip, HelperText, Text } from 'react-native-paper';
 
 import { FormError } from '@/components/FormError';
+import { DateField } from '@/components/DateField';
 import { FormField } from '@/components/FormField';
 import { OutlinedButton } from '@/components/OutlinedButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -127,12 +128,12 @@ export function ExpenseForm({
         keyboardType="decimal-pad"
         maxLength={15}
       />
-      <FormField
+      <DateField
         control={control}
         name="date"
         label="Date"
-        hint="Format YYYY-MM-DD, inside the selected month."
-        maxLength={10}
+        month={month}
+        hint="Pick a day in the selected month."
       />
       <FormField
         control={control}

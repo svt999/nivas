@@ -73,6 +73,13 @@ export default function ReportsScreen() {
 
   return (
     <ScrollView contentContainerStyle={s.content}>
+      <OutlinedButton
+        icon="table"
+        onPress={() => router.push(`/blocks/${blockId}/register`)}
+        testID="open-register"
+      >
+        Maintenance Register
+      </OutlinedButton>
       <Text style={s.range}>
         {monthLabel(from)} to {monthLabel(to)} · {current.blockName}
       </Text>

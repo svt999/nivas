@@ -11,6 +11,7 @@ import { useTopBar } from '@/components/TopBarContext';
 import { useSpendingItems, useSpendingTotals } from '@/features/expenses/api';
 import { ExpenseListItem } from '@/features/expenses/components/ExpenseListItem';
 import { SpendingSummary } from '@/features/expenses/components/SpendingSummary';
+import { canDo } from '@/features/scope/api';
 import { useBlockAccess, useScope } from '@/features/scope/ScopeProvider';
 import { MonthPicker } from '@/features/tankers/components/MonthPicker';
 import { monthLabel, monthStart, shiftMonth } from '@/features/tankers/month';
@@ -100,7 +101,7 @@ export default function ExpensesMonthScreen() {
         onNext={() => setMonth(shiftMonth(month, 1))}
       />
       {body}
-      {access.isAdmin ? (
+      {canDo(access, 'expenses') ? (
         <PrimaryButton
           icon="plus"
           onPress={() => router.push(`/blocks/${blockId}/expenses/new?month=${month}`)}

@@ -63,13 +63,13 @@ select is((select count(*)::int from public.bills_out_of_date((select a from ctx
   'a changed tanker entry makes the bills out of date');
 select results_eq(
   $$ select status, old_water_paise, new_water_paise from public.generate_bills((select a from ctx), date '2027-03-01') order by flat_number $$,
-  $$ values ('changed', 210000::bigint, 199600::bigint), ('changed', 70000::bigint, 66500::bigint) $$,
-  'changed bills show old and new water charges (1,996 and 665 rupees)');
+  $$ values ('changed', 210000::bigint, 199600::bigint), ('changed', 70000::bigint, 66600::bigint) $$,
+  'changed bills show old and new water charges (1,995.65 -> 1,996 and 665.22 -> 666: final amount rounded up)');
 select tests.clear_authentication();
 select is(
   (select count(*)::int from public.audit_log
     where table_name = 'bills' and action = 'update'
-      and old_values->>'water_charge_paise' = '70000' and new_values->>'water_charge_paise' = '66500'),
+      and old_values->>'water_charge_paise' = '70000' and new_values->>'water_charge_paise' = '66600'),
   1, 'the audit log keeps old and new amounts');
 select isnt((select actor_id from public.audit_log where table_name = 'bills' order by id desc limit 1), null,
   'the audit log records who regenerated');

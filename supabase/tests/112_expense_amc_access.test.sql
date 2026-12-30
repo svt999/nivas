@@ -55,9 +55,9 @@ select throws_ok(format($$ select public.delete_amc(%L) $$, (select m from ids))
 select throws_ok(format($$ insert into public.expenses (apartment_id, block_id, category, amount_paise, expense_date)
   values (%L, %L, 'mops', 1, date '2026-12-07') $$, (select apt from ctx), (select a from ctx)),
   '42501', null, 'owner direct insert refused by RLS');
-select is((with u as (update public.expenses set amount_paise = 1 returning 1) select count(*)::int from u), 0,
+select is(tests.rows_affected($$ update public.expenses set amount_paise = 1 $$), 0,
   'owner direct expense update changes nothing');
-select is((with u as (update public.amc_contracts set paid_on = null returning 1) select count(*)::int from u), 0,
+select is(tests.rows_affected($$ update public.amc_contracts set paid_on = null $$), 0,
   'owner direct contract update changes nothing');
 select throws_ok($$ select * from public.spending_history((select a from ctx)) $$, '42501', 'NOT_ALLOWED',
   'owner cannot read history');
@@ -101,46 +101,11 @@ select tests.authenticate_as('super@test.local');
 select is((select count(*)::int from public.expenses), 0, 'super admin reads no expenses directly');
 select is((select count(*)::int from public.amc_contracts), 0, 'super admin reads no contracts directly');
 select throws_ok(format($$ select public.update_amc_dates(%L, date '2027-01-02', date '2027-12-31', date '2026-12-20') $$, (select m from ids)),
-  '42501', 'NOT_ALLOWED', 'no grant: super admin cannot correct dates');
-select throws_ok($$ select * from public.support_read_block_spending((select a from ctx), date '2026-12-01') $$,
-  '42501', 'NOT_ALLOWED', 'no grant: support spending read refused');
-select throws_ok($$ select * from public.support_list_amc_contracts((select a from ctx)) $$,
-  '42501', 'NOT_ALLOWED', 'no grant: support contract list refused');
-
-select tests.clear_authentication();
-insert into public.support_access (apartment_id, hours, starts_at, expires_at, granted_by)
-values ((select apt from ctx), 2, now(), now() + interval '2 hours', tests.user_id('aa.x@test.local'));
-
+  '42501', 'NOT_ALLOWED', 'super admin not acting cannot correct dates');
+select is(to_regprocedure('public.support_list_amc_contracts(uuid)'), null, 'support access list removed (0051)');
 select tests.authenticate_as('aa.y@test.local');
 select throws_ok(format($$ select public.update_amc_dates(%L, date '2027-01-02', date '2027-12-31', date '2026-12-20') $$, (select m from ids)),
-  '42501', 'NOT_ALLOWED', 'non-super-admin cannot use another apartment''s grant');
-
-select tests.authenticate_as('super@test.local');
-select lives_ok(format($$ select public.update_amc_dates(%L, date '2027-01-02', date '2027-12-31', date '2026-12-20') $$, (select m from ids)),
-  'active grant: super admin corrects dates');
-select is((select count(*)::int from public.support_list_amc_contracts((select a from ctx))), 2,
-  'active grant: super admin lists contracts through the logged function');
-select lives_ok($$ select * from public.support_read_block_spending((select a from ctx), date '2026-12-01') $$,
-  'active grant: support spending read works');
-select is((select count(*)::int from public.amc_contracts), 0, 'a grant still gives no direct table read');
-select throws_ok(format($$ select public.add_expense((select a from ctx), date '2026-12-01', 'mops', 1, date '2026-12-07') $$),
-  '42501', 'NOT_ALLOWED', 'a grant does not allow adding expenses');
-select tests.clear_authentication();
-select is((select start_date from public.amc_contracts where id = (select m from ids)), date '2027-01-02',
-  'the super admin correction was saved');
-select is((select a.actor_id from public.audit_log a where a.table_name = 'amc_contracts' and a.row_id = (select m from ids)
-             and a.action = 'update' order by a.id desc limit 1),
-  tests.user_id('super@test.local'), 'the correction is audited with the super admin as actor');
-select is((select count(*)::int from public.support_access_log where event = 'used' and detail->>'action' = 'update_amc_dates'),
-  1, 'the correction was logged as support access use');
-select is((select count(*)::int from public.support_access_log where event = 'used' and detail->>'read' = 'block_month_spending'),
-  1, 'the spending read was logged');
-
-update public.support_access set expires_at = now() - interval '1 minute', starts_at = now() - interval '2 hours'
- where apartment_id = (select apt from ctx);
-select tests.authenticate_as('super@test.local');
-select throws_ok(format($$ select public.update_amc_dates(%L, date '2027-01-03', date '2027-12-31', date '2026-12-20') $$, (select m from ids)),
-  '42501', 'NOT_ALLOWED', 'expired grant: super admin cannot correct dates');
+  '42501', 'NOT_ALLOWED', 'another apartment''s admin cannot correct dates');
 
 -- ---------------------------------------------------------------- suspended apartment
 select tests.clear_authentication();

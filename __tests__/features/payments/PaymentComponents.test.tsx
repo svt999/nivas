@@ -3,12 +3,13 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { BillPayment, PaymentDetails, WaitingPayment } from '@/features/payments/api';
 import { BillPaymentCard, NO_UPI_APP } from '@/features/payments/components/BillPaymentCard';
 import { CashDialog } from '@/features/payments/components/CashDialog';
+import { PaymentDetailsCard } from '@/features/payments/components/PaymentDetailsCard';
 import { PaymentDetailsForm } from '@/features/payments/components/PaymentDetailsForm';
 import { ReasonDialog } from '@/features/payments/components/ReasonDialog';
 import { ReportPaymentForm } from '@/features/payments/components/ReportPaymentForm';
 import { WaitingPaymentItem } from '@/features/payments/components/WaitingPaymentItem';
 
-import { renderWithProviders } from '../../testUtils';
+import { pickDate, renderWithProviders } from '../../testUtils';
 
 jest.mock('@/lib/photos', () => ({ pickPhoto: jest.fn(async () => null) }));
 jest.mock('@/features/payments/api', () => ({
@@ -25,6 +26,7 @@ const details: PaymentDetails = {
   ifsc: 'SBIN0001234',
   upi_id: 'blocka@sbi',
   qr_path: null,
+  payment_mobile: '9876543210',
   changed_at: '2026-12-01T00:00:00Z',
 };
 
@@ -128,8 +130,53 @@ describe('ReportPaymentForm', () => {
   });
 });
 
+describe('ReportPaymentForm date', () => {
+  it('picks the payment date from a calendar; future days cannot be chosen', async () => {
+    const onSubmit = jest.fn();
+    await renderWithProviders(
+      <ReportPaymentForm
+        today="2026-12-27"
+        defaults={{ amount: '3100', paidOn: '2026-12-27', upiRef: '123456789012' }}
+        onSubmit={onSubmit}
+      />,
+    );
+    expect(screen.getByLabelText('Date paid').props.value).toBe('27 Dec 2026');
+    await pickDate('Date paid', '2026-12-28');
+    expect(screen.getByLabelText('Date paid').props.value).toBe('27 Dec 2026');
+    await pickDate('Date paid', '2026-11-30');
+    expect(screen.getByLabelText('Date paid').props.value).toBe('30 Nov 2026');
+    await fireEvent.press(screen.getByTestId('submit-payment'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].paidOn).toBe('2026-11-30');
+  });
+});
+
+describe('PaymentDetailsCard', () => {
+  it('shows copy buttons for the UPI ID, payment mobile number and account number', async () => {
+    await renderWithProviders(<PaymentDetailsCard details={details} />);
+    expect(screen.getByLabelText('Copy UPI ID')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Copy Payment mobile number')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Copy Account number')).toBeOnTheScreen();
+    expect(screen.getByTestId('details-mobile-value')).toHaveTextContent('9876543210');
+  });
+
+  it('hides the mobile row when no number is set', async () => {
+    await renderWithProviders(<PaymentDetailsCard details={{ ...details, payment_mobile: null }} />);
+    expect(screen.queryByLabelText('Copy Payment mobile number')).toBeNull();
+    expect(screen.getByLabelText('Copy UPI ID')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Copy Account number')).toBeOnTheScreen();
+  });
+});
+
 describe('PaymentDetailsForm', () => {
-  const empty = { accountName: '', bankName: '', accountNumber: '', ifsc: '', upiId: '' };
+  const empty = {
+    accountName: '',
+    bankName: '',
+    accountNumber: '',
+    ifsc: '',
+    upiId: '',
+    paymentMobile: '',
+  };
 
   it('shows field errors and submits normalised values', async () => {
     const onSubmit = jest.fn();
@@ -150,10 +197,42 @@ describe('PaymentDetailsForm', () => {
         accountNumber: '00123456789',
         ifsc: 'SBIN0001234',
         upiId: 'blocka@sbi',
+        paymentMobile: '',
       },
       qr: null,
       keptQrPath: null,
     });
+  });
+
+  it('validates the optional payment mobile number (10 digits, starting 6-9)', async () => {
+    const onSubmit = jest.fn();
+    const filled = {
+      accountName: 'A',
+      bankName: 'SBI',
+      accountNumber: '123456789',
+      ifsc: 'SBIN0001234',
+      upiId: 'ab@sbi',
+      paymentMobile: '',
+    };
+    await renderWithProviders(<PaymentDetailsForm defaults={filled} onSubmit={onSubmit} />);
+    const field = screen.getByLabelText('Payment mobile number (optional)');
+
+    await fireEvent.changeText(field, '1234567890');
+    await fireEvent.press(screen.getByTestId('save-details'));
+    expect(
+      await screen.findByText('Enter a 10-digit mobile number starting with 6, 7, 8 or 9.'),
+    ).toBeOnTheScreen();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(field, '9876543210');
+    await fireEvent.press(screen.getByTestId('save-details'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].values.paymentMobile).toBe('9876543210');
+
+    await fireEvent.changeText(field, '');
+    await fireEvent.press(screen.getByTestId('save-details'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
+    expect(onSubmit.mock.calls[1][0].values.paymentMobile).toBe('');
   });
 
   it('keeps the stored QR unless removed', async () => {
@@ -166,6 +245,7 @@ describe('PaymentDetailsForm', () => {
           accountNumber: '123456789',
           ifsc: 'SBIN0001234',
           upiId: 'ab@sbi',
+          paymentMobile: '',
         }}
         existingQr={{ path: 'x/b1/qr-1.png', url: 'https://example.test/qr.png' }}
         onSubmit={onSubmit}

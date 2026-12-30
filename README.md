@@ -15,9 +15,13 @@ Apartment maintenance app for Indian apartment societies. One Expo (React Native
 
 ## Prerequisites
 
-- Node.js 22 or later
-- Docker Desktop, running (needed for the local Supabase stack and database tests)
+- Node.js 22 or later (with nvm: `nvm install 22 && nvm use 22`)
+- Docker, running (needed for the local Supabase stack and database tests)
 - Git
+
+**On Windows, use WSL (Ubuntu).** Keep the project inside the Linux file system (for example `~/Workspace/nivas`, not `/mnt/c/...`) and run every command below from the Ubuntu terminal. Docker must be reachable from Ubuntu (Docker Desktop with WSL integration turned on, or Docker installed inside Ubuntu). Open the folder in VS Code with `code .` from Ubuntu (WSL extension).
+
+The Supabase CLI comes with the project as a dev dependency, so run it as `npx supabase ...`. You don't need to install it globally.
 
 ## Run it locally
 
@@ -27,18 +31,18 @@ Apartment maintenance app for Indian apartment societies. One Expo (React Native
    npm install
    ```
 
-2. Start the local Supabase stack (first run downloads Docker images):
+2. Start the local Supabase stack (the first run downloads Docker images). The local settings are in `supabase/config.jsonc`, so don't run `supabase init`:
 
    ```sh
    npx supabase start
    ```
 
-   When it finishes, run `npx supabase status` and note the **API URL** and **anon key**.
+   When it finishes, run `npx supabase status` and note the **API URL** and the **anon key** (newer CLI versions call it the **Publishable key**, `sb_publishable_...`; either works).
 
 3. Create `.env.local` from the example and paste those two values:
 
    ```sh
-   copy .env.example .env.local
+   cp .env.example .env.local
    ```
 
    ```text
@@ -48,10 +52,18 @@ Apartment maintenance app for Indian apartment societies. One Expo (React Native
 
    Only the public anon key belongs here. Never put the service-role key in the app or in any `EXPO_PUBLIC_*` variable.
 
-4. Apply migrations and test data:
+4. Apply all migrations and the test data:
 
    ```sh
    npm run db:reset
+   ```
+
+   This must finish without errors. It runs every file in `supabase/migrations` in order, then `supabase/seed.sql`. Run it again after pulling new migrations.
+
+   Optional: to send owner and staff invitations, or to use the super admin's user actions (deactivate, change email, resend invite) locally, serve the Edge Functions in a second terminal:
+
+   ```sh
+   npx supabase functions serve
    ```
 
 5. Start the web app:
@@ -65,11 +77,14 @@ Apartment maintenance app for Indian apartment societies. One Expo (React Native
 ## Test
 
 ```sh
-npm test            # Jest unit and component tests
-npm run db:test     # database tests (RLS, calculations, access); needs Docker and `supabase start`
-npm run typecheck
-npm run lint
+npm test                 # Jest unit and component tests
+npm run db:test          # database (pgTAP) tests: RLS, calculations, access
+npm run typecheck        # TypeScript
+npm run lint             # ESLint
+npx prettier --check .   # formatting (npm run format fixes it)
 ```
+
+`npm run db:test` needs the local stack running (`npx supabase start`) and up to date (`npm run db:reset` after pulling new migrations).
 
 ## Build the web app
 
@@ -128,6 +143,7 @@ Vercel's Hobby plan is free but limited to personal, non-commercial use. For a s
    npx supabase secrets set APP_URL=https://<project>.vercel.app
    npx supabase functions deploy send-owner-invite
    npx supabase functions deploy send-staff-invite
+   npx supabase functions deploy platform-user-auth
    ```
 
 7. Every push to the main branch redeploys. Pull requests get preview URLs; add them to the Supabase redirect URLs if you want sign-in to work on previews.
@@ -156,6 +172,7 @@ Heroku has had no free plan since November 2022, so it does not fit this project
 | Problem | Fix |
 |---|---|
 | `supabase start` fails | Start Docker Desktop and retry |
+| `db reset` stops on a migration | Fix the cause in a **new** migration (existing migrations are never edited), then run `npm run db:reset` again |
 | Blank page or "Invalid API key" | Check `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`; restart `npm run web` after changing `.env.local` |
 | Magic link opens the wrong address | Fix the Site URL and Redirect URLs in Supabase, and `APP_URL` for the functions |
 | Page not found on refresh at a deep link | Confirm the host rewrites every path to `index.html` (`vercel.json` or `public/_redirects`) |

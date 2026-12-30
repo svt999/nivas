@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { View } from 'react-native';
 
 import { FormError } from '@/components/FormError';
+import { DateField } from '@/components/DateField';
 import { FormField } from '@/components/FormField';
 import { OutlinedButton } from '@/components/OutlinedButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -52,13 +53,7 @@ export function ReportPaymentForm({
         keyboardType="decimal-pad"
         maxLength={15}
       />
-      <FormField
-        control={control}
-        name="paidOn"
-        label="Date paid"
-        hint="YYYY-MM-DD."
-        maxLength={10}
-      />
+      <DateField control={control} name="paidOn" label="Date paid" maxDate={today} />
       <FormField
         control={control}
         name="upiRef"

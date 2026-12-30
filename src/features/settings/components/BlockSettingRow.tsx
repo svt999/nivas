@@ -1,6 +1,8 @@
 import { View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
 
+import { OutlinedButton } from '@/components/OutlinedButton';
+
 import { StatusChip } from '@/components/StatusChip';
 import { useStyles } from '@/theme/useAppTheme';
 
@@ -50,16 +52,14 @@ export function BlockSettingRow({
       {onEdit || (overridden && onUseApartmentValue) ? (
         <View style={styles.actions}>
           {onEdit ? (
-            <Button
-              mode="outlined"
+            <OutlinedButton
               onPress={onEdit}
               disabled={busy}
-              contentStyle={styles.button}
               accessibilityLabel={`Change ${label}`}
               testID={`edit-${settingKey}`}
             >
               Change
-            </Button>
+            </OutlinedButton>
           ) : null}
           {overridden && onUseApartmentValue ? (
             <Button

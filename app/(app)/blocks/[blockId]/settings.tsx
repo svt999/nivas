@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Fragment, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { ScrollView } from 'react-native';
@@ -12,6 +12,8 @@ import { FormField } from '@/components/FormField';
 import { useTopBar } from '@/components/TopBarContext';
 import { AuditHistory } from '@/features/audit/AuditHistory';
 import { useBlockAccess } from '@/features/scope/ScopeProvider';
+import { OutlinedButton } from '@/components/OutlinedButton';
+import { TransferLink } from '@/features/transfer/TransferScreen';
 import { useEffectiveBlockSettings, useSetBlockSettings } from '@/features/settings/api';
 import { BlockSettingRow } from '@/features/settings/components/BlockSettingRow';
 import {
@@ -30,6 +32,7 @@ type Meta = (typeof SETTINGS)[number];
 export default function BlockSettingsScreen() {
   const { blockId } = useLocalSearchParams<{ blockId: string }>();
   const access = useBlockAccess(blockId);
+  const router = useRouter();
   const settings = useEffectiveBlockSettings(access ? blockId : undefined);
   const save = useSetBlockSettings(blockId);
   const [editing, setEditing] = useState<Meta | null>(null);
@@ -154,6 +157,18 @@ export default function BlockSettingsScreen() {
           </Dialog.Actions>
         </Dialog>
       </Portal>
+      {access?.role === 'block_admin' ? (
+        <>
+          <OutlinedButton
+            icon="account-tie"
+            onPress={() => router.push(`/blocks/${blockId}/secretary` as never)}
+            testID="open-secretary"
+          >
+            Secretary
+          </OutlinedButton>
+          <TransferLink onPress={() => router.push(`/blocks/${blockId}/transfer-admin` as never)} />
+        </>
+      ) : null}
     </ScrollView>
   );
 }

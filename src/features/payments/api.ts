@@ -30,6 +30,7 @@ export type PaymentDetails = {
   ifsc: string;
   upi_id: string;
   qr_path: string | null;
+  payment_mobile: string | null;
   changed_at: string;
 };
 
@@ -43,6 +44,8 @@ export type PaymentEntry = {
   reason: string | null;
   note?: string | null;
   created_at: string;
+  /** Feature 014: who verified, rejected or recorded it (overview only). */
+  reviewed_by?: string | null;
 };
 
 /** One bill with its payment state; every amount is calculated by the database. */
@@ -133,7 +136,7 @@ export function usePaymentDetails(blockId: string | undefined) {
         await supabase
           .from('block_payment_details')
           .select(
-            'block_id, apartment_id, account_name, bank_name, account_number, ifsc, upi_id, qr_path, changed_at',
+            'block_id, apartment_id, account_name, bank_name, account_number, ifsc, upi_id, qr_path, payment_mobile, changed_at',
           )
           .eq('block_id', blockId as string)
           .maybeSingle(),
@@ -181,6 +184,8 @@ export function useSavePaymentDetails(
             p_ifsc: values.ifsc.trim(),
             p_upi_id: values.upiId.trim(),
             p_qr_path: path,
+            // Always sent; the database refuses a change unless the caller is the apartment admin.
+            p_payment_mobile: values.paymentMobile?.trim() || null,
           }),
         );
       } catch (e) {

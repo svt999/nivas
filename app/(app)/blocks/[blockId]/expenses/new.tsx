@@ -7,6 +7,7 @@ import { DetailCard } from '@/components/DetailCard';
 import { useTopBar } from '@/components/TopBarContext';
 import { ReceiptUploadError, useAddExpense } from '@/features/expenses/api';
 import { ExpenseForm } from '@/features/expenses/components/ExpenseForm';
+import { canDo } from '@/features/scope/api';
 import { useBlockAccess } from '@/features/scope/ScopeProvider';
 import { defaultDeliveryDate, monthLabel, monthStart } from '@/features/tankers/month';
 import { userMessage } from '@/lib/errors';
@@ -29,7 +30,7 @@ export default function NewExpenseScreen() {
     content: { padding: t.tokens.spacing.lg, gap: t.tokens.spacing.md },
   }));
 
-  if (!access?.isAdmin) {
+  if (!canDo(access, 'expenses')) {
     return <CenteredMessage title="No access" body="Only block admins can add expenses." />;
   }
 

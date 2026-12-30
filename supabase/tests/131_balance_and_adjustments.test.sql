@@ -53,7 +53,7 @@ select ok(exists (select 1 from public.audit_log where table_name = 'balance_adj
 
 select tests.authenticate_as('owner1@test.local');
 select throws_ok($$ select public.add_adjustment((select a from ctx), date '2026-12-01', 10, 'x') $$, '42501', null, 'owner cannot add');
-select throws_ok($$ select public.delete_adjustment((select id from adj)) $$, 'P0001', 'NOT_FOUND', 'owner cannot see it to delete');
+select throws_ok($$ select public.delete_adjustment((select id from adj)) $$, '42501', 'NOT_ALLOWED', 'owner cannot delete it');
 select throws_ok($$ select public.set_starting_balance((select a from ctx), date '2026-10-01', 1) $$, '42501', null, 'owner cannot set balance');
 
 select tests.authenticate_as('ba.a@test.local');

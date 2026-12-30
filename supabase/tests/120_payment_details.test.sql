@@ -27,7 +27,7 @@ select throws_ok($$ select public.save_payment_details((select a from ctx), 'Ass
 select throws_ok($$ select public.save_payment_details((select a from ctx), 'Assoc', 'SBI', '123456789', 'SBIN0001234', 'assoc') $$,
   'P0001', 'INVALID_UPI_ID', 'UPI ID without @ refused');
 select throws_ok(
-  format($$ select public.save_payment_details((select a from ctx), 'Assoc', 'SBI', '123456789', 'SBIN0001234', 'a@sbi', %L) $$,
+  format($$ select public.save_payment_details((select a from ctx), 'Assoc', 'SBI', '123456789', 'SBIN0001234', 'ab@sbi', %L) $$,
          (select apt from ctx)::text || '/' || (select b from ctx)::text || '/qr-1.png'),
   'P0001', 'INVALID_QR_PATH', 'QR in another block''s folder refused');
 

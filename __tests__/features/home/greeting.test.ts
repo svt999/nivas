@@ -16,9 +16,24 @@ describe('greeting', () => {
     expect(emailName(null)).toBeNull();
   });
 
-  it('falls back to plain Namaste', () => {
-    expect(greetingFor('Sai')).toBe('Namaste, Sai');
-    expect(greetingFor(null)).toBe('Namaste');
-    expect(greetingFor(undefined)).toBe('Namaste');
+  // 09:00 IST = 03:30 UTC
+  const ist = (h: number, m = 0) => new Date(Date.UTC(2026, 11, 30, h, m) - 330 * 60000);
+
+  it('greets by India time of day', () => {
+    expect(greetingFor('Sai', ist(9))).toBe('Good morning, Sai');
+    expect(greetingFor(null, ist(13))).toBe('Good afternoon');
+    expect(greetingFor(undefined, ist(20))).toBe('Good evening');
+  });
+
+  it.each([
+    [4, 59, 'Good evening'],
+    [5, 0, 'Good morning'],
+    [11, 59, 'Good morning'],
+    [12, 0, 'Good afternoon'],
+    [16, 59, 'Good afternoon'],
+    [17, 0, 'Good evening'],
+    [0, 0, 'Good evening'],
+  ])('%i:%i IST is %s', (h, m, expected) => {
+    expect(greetingFor(null, ist(h, m))).toBe(expected);
   });
 });

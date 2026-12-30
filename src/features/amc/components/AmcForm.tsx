@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { Chip, HelperText, Text } from 'react-native-paper';
 
 import { FormError } from '@/components/FormError';
+import { DateField } from '@/components/DateField';
 import { FormField } from '@/components/FormField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useStyles } from '@/theme/useAppTheme';
@@ -79,19 +80,12 @@ export function AmcForm({
         )}
       />
       <FormField control={control} name="vendor" label="Vendor" maxLength={100} />
-      <FormField
-        control={control}
-        name="startDate"
-        label="Start date"
-        hint="YYYY-MM-DD"
-        maxLength={10}
-      />
-      <FormField
+      <DateField control={control} name="startDate" label="Start date" />
+      <DateField
         control={control}
         name="endDate"
         label="End date"
-        hint="YYYY-MM-DD. Usually one year after the start."
-        maxLength={10}
+        hint="Usually one year after the start. Must be after the start date."
       />
       <FormField
         control={control}

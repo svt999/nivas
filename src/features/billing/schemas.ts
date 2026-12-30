@@ -16,8 +16,21 @@ export function readingSchema(digits: number) {
   });
 }
 
-export function replacementSchema(digits: number) {
+export function replacementSchema(digits: number, previous?: number) {
   return z.object({
+    oldFinal: z
+      .string()
+      .trim()
+      .default('')
+      .refine(
+        (v) => v === '' || /^\d+$/.test(v),
+        "Enter the old meter's last reading (digits only).",
+      )
+      .refine((v) => v.length <= digits, `This meter shows at most ${digits} digits.`)
+      .refine(
+        (v) => v === '' || previous === undefined || Number(v) >= previous,
+        "The old meter's last reading cannot be lower than the previous reading.",
+      ),
     newStart: z
       .string()
       .trim()

@@ -5,7 +5,7 @@ import { Dialog, Portal, Text } from 'react-native-paper';
 
 import { DialogButton } from '@/components/DialogButton';
 import { FormError } from '@/components/FormError';
-import { FormField } from '@/components/FormField';
+import { DateField } from '@/components/DateField';
 import { useStyles } from '@/theme/useAppTheme';
 
 import { markPaidSchema, type MarkPaidValues } from '../schemas';
@@ -66,12 +66,11 @@ export function MarkPaidDialog({
       <Dialog visible={visible} onDismiss={onDismiss} testID="mark-paid-dialog">
         <Dialog.Title>Mark as paid</Dialog.Title>
         <Dialog.ScrollArea>
-          <FormField
+          <DateField
             control={control}
             name="paidOn"
             label="Payment date"
-            hint="YYYY-MM-DD. The amount counts as spending in this month."
-            maxLength={10}
+            hint="The amount counts as spending in this month."
           />
           {late ? (
             <>
@@ -79,8 +78,8 @@ export function MarkPaidDialog({
                 The contract ended on {shortDate(contract.end_date)}, before this payment. The new
                 term starts on the payment date. Change it if the vendor agreed different dates.
               </Text>
-              <FormField control={control} name="startDate" label="New start date" maxLength={10} />
-              <FormField control={control} name="endDate" label="New end date" maxLength={10} />
+              <DateField control={control} name="startDate" label="New start date" />
+              <DateField control={control} name="endDate" label="New end date" />
             </>
           ) : null}
           <FormError message={serverError} />

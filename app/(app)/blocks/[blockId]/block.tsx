@@ -1,9 +1,10 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, ScrollView } from 'react-native';
 import { Text } from 'react-native-paper';
 
 import { CenteredMessage } from '@/components/CenteredMessage';
+import { OutlinedButton } from '@/components/OutlinedButton';
 import { useTopBar } from '@/components/TopBarContext';
 import { useAmcContracts } from '@/features/amc/api';
 import { previousMonth } from '@/features/billing/reading';
@@ -22,6 +23,7 @@ import { useStyles } from '@/theme/useAppTheme';
 /** Block tab: the block's accounts for a month, read-only, for every member of the block. */
 export default function BlockScreen() {
   const { blockId } = useLocalSearchParams<{ blockId: string }>();
+  const router = useRouter();
   const access = useBlockAccess(blockId);
   const [month, setMonth] = useState(() => previousMonth(new Date()));
   const id = access ? blockId : undefined;
@@ -79,6 +81,13 @@ export default function BlockScreen() {
         onPrevious={() => setMonth(shiftMonth(month, -1))}
         onNext={() => setMonth(shiftMonth(month, 1))}
       />
+      <OutlinedButton
+        icon="table"
+        onPress={() => router.push(`/blocks/${blockId}/register`)}
+        testID="open-register"
+      >
+        Maintenance Register
+      </OutlinedButton>
       {receiptError ? <Text style={s.error}>{receiptError}</Text> : null}
       {body}
     </ScrollView>

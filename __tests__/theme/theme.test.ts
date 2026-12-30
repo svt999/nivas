@@ -6,7 +6,10 @@ describe('theme sizes (constitution Principle X)', () => {
   it('keeps the minimum text sizes and tap target', () => {
     expect(type.body.fontSize).toBeGreaterThanOrEqual(16);
     expect(type.rowTitle.fontSize).toBeGreaterThanOrEqual(16);
-    expect(type.secondary.fontSize).toBeGreaterThanOrEqual(14);
+    expect(type.secondary.fontSize).toBeGreaterThanOrEqual(16);
+    for (const token of Object.values(type)) {
+      expect(token.fontSize).toBeGreaterThanOrEqual(16);
+    }
     expect(touch.min).toBeGreaterThanOrEqual(48);
     expect(TAP_TARGET).toBe(touch.min);
     expect(size.bottomNav).toBeGreaterThanOrEqual(touch.min);
@@ -14,7 +17,7 @@ describe('theme sizes (constitution Principle X)', () => {
   });
 
   it('centres content at the prototype width', () => {
-    expect(layout.maxWidth).toBe(640);
+    expect(layout.maxWidth).toBe(400);
   });
 });
 

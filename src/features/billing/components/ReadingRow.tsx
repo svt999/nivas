@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { HelperText, Text, TextInput } from 'react-native-paper';
+import { HelperText, Icon, Text, TextInput } from 'react-native-paper';
 
 import { BigButton } from '@/components/BigButton';
 import { DetailCard } from '@/components/DetailCard';
 import { StatusChip } from '@/components/StatusChip';
 import { userMessage } from '@/lib/errors';
 import { groupIndian, padReading } from '@/lib/format';
-import { useStyles } from '@/theme/useAppTheme';
+import { useAppTheme, useStyles } from '@/theme/useAppTheme';
 
 import type { SaveArgs, SaveResult, SheetRow } from '../api';
 import { isLowerReading, previewLitres, type Handling } from '../reading';
@@ -15,12 +15,19 @@ import { readingSchema } from '../schemas';
 import { LowerReadingDialog } from './LowerReadingDialog';
 import { WarningDialog } from './WarningDialog';
 
-type Props = { row: SheetRow; onSave: (args: SaveArgs) => Promise<SaveResult> };
+type Props = {
+  row: SheetRow;
+  onSave: (args: SaveArgs) => Promise<SaveResult>;
+  /** Feature 014: a secretary who may only generate bills sees readings without editing them. */
+  readOnly?: boolean;
+  /** Feature 014: name of the person who last entered this reading. */
+  enteredBy?: string | null;
+};
 
-type Choice = { handling: Handling; newStart?: string; note?: string };
+type Choice = { handling: Handling; newStart?: string; note?: string; oldFinal?: string };
 
 /** One flat: previous reading filled in, a field for the current reading, litres used and status. */
-export function ReadingRow({ row, onSave }: Props) {
+export function ReadingRow({ row, onSave, readOnly = false, enteredBy }: Props) {
   const savedText = row.current_reading === null ? '' : padReading(row.current_reading, row.digits);
   const [text, setText] = useState(savedText);
   const [error, setError] = useState<string | null>(null);
@@ -28,6 +35,7 @@ export function ReadingRow({ row, onSave }: Props) {
   const [lowerOpen, setLowerOpen] = useState(false);
   const [pending, setPending] = useState<Choice | null>(null);
   const [warning, setWarning] = useState<{ kind: 'high' | 'low'; litres: number } | null>(null);
+  const theme = useAppTheme();
   const s = useStyles((t) => ({
     body: { gap: t.tokens.spacing.xs, paddingVertical: t.tokens.spacing.sm },
     head: {
@@ -41,6 +49,7 @@ export function ReadingRow({ row, onSave }: Props) {
     previous: { ...t.tokens.type.body, color: t.tokens.colors.text },
     input: { ...t.tokens.type.bodyLarge, minHeight: t.tokens.touch.min },
     litres: { ...t.tokens.type.bodyLarge, color: t.tokens.colors.text },
+    meta: { ...t.tokens.type.body, color: t.tokens.colors.muted },
   }));
 
   const parsed = readingSchema(row.digits).safeParse({ reading: text });
@@ -62,6 +71,7 @@ export function ReadingRow({ row, onSave }: Props) {
         current: text.trim(),
         handling: choice.handling,
         newStart: choice.newStart,
+        oldFinal: choice.oldFinal,
         note: choice.note,
         confirm,
       });
@@ -107,9 +117,15 @@ export function ReadingRow({ row, onSave }: Props) {
           <Text style={s.owner}>{row.owner_name}</Text>
           <StatusChip label={status.label} tone={status.tone} />
         </View>
-        <Text style={s.previous} testID={`previous-${row.flat_number}`}>
-          Previous reading: {padReading(row.previous_reading, row.digits)}
-        </Text>
+        <View
+          style={s.head}
+          accessibilityLabel={`Previous reading ${padReading(row.previous_reading, row.digits)}, carried from last month, read only`}
+        >
+          <Icon source="lock" size={theme.tokens.size.icon} color={theme.tokens.colors.muted} />
+          <Text style={s.previous} testID={`previous-${row.flat_number}`}>
+            Previous reading: {padReading(row.previous_reading, row.digits)}
+          </Text>
+        </View>
         <TextInput
           mode="outlined"
           label={`Current reading ${row.flat_number}`}
@@ -118,6 +134,7 @@ export function ReadingRow({ row, onSave }: Props) {
           onChangeText={setText}
           keyboardType="number-pad"
           maxLength={row.digits}
+          editable={!readOnly}
           style={s.input}
           testID={`reading-${row.flat_number}`}
         />
@@ -128,20 +145,27 @@ export function ReadingRow({ row, onSave }: Props) {
               ? 'Lower than last time: choose rolled over or replaced on save'
               : 'Used: –'}
         </Text>
+        {enteredBy ? (
+          <Text style={s.meta} testID={`entered-by-${row.flat_number}`}>
+            Entered by {enteredBy}
+          </Text>
+        ) : null}
         {error ? (
           <HelperText type="error" visible testID={`error-${row.flat_number}`}>
             {error}
           </HelperText>
         ) : null}
-        <BigButton
-          mode="outlined"
-          onPress={onPressSave}
-          loading={busy}
-          disabled={busy || text.trim() === ''}
-          testID={`save-${row.flat_number}`}
-        >
-          Save reading
-        </BigButton>
+        {readOnly ? null : (
+          <BigButton
+            mode="outlined"
+            onPress={onPressSave}
+            loading={busy}
+            disabled={busy || text.trim() === ''}
+            testID={`save-${row.flat_number}`}
+          >
+            Save reading
+          </BigButton>
+        )}
       </View>
 
       <LowerReadingDialog
@@ -154,9 +178,9 @@ export function ReadingRow({ row, onSave }: Props) {
           setLowerOpen(false);
           void submit({ handling: 'rollover' });
         }}
-        onReplaced={({ newStart, note }) => {
+        onReplaced={({ newStart, note, oldFinal }) => {
           setLowerOpen(false);
-          void submit({ handling: 'replaced', newStart, note });
+          void submit({ handling: 'replaced', newStart, note, oldFinal });
         }}
       />
       <WarningDialog

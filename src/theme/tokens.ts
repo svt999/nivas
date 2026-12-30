@@ -1,7 +1,7 @@
 /**
  * The only file with literal colours, spacing, radii and type sizes (constitution Principle X).
  * Values come from docs/ui/hybrid-prototype.html; sizes are raised where the prototype is below the
- * constitution's minimums (body 16, secondary 14, tap target 48).
+ * constitution's minimums (all text 16, tap target 48).
  */
 
 export type ColorTokens = {
@@ -76,8 +76,8 @@ type TextStyleToken = { fontSize: number; lineHeight: number };
 export const type = {
   /** Minimum for body text. */
   body: { fontSize: 16, lineHeight: 24 },
-  /** Minimum for captions, chips and navigation labels. */
-  secondary: { fontSize: 14, lineHeight: 20 },
+  /** Captions, chips and navigation labels: all text is at least 16 px (constitution v2.0.0 X). */
+  secondary: { fontSize: 16, lineHeight: 22 },
   rowTitle: { fontSize: 16, lineHeight: 24 },
   bodyLarge: { fontSize: 18, lineHeight: 26 },
   title: { fontSize: 18, lineHeight: 26 },
@@ -98,9 +98,12 @@ export const size = {
   border: 1.5,
   dialogList: 420,
   receiptPreview: 240,
+  /** Maintenance register table: one column. */
+  tableColumn: 120,
 } as const;
 
-export const layout = { maxWidth: 640 } as const;
+/** Phone-first column; centred on wider screens (prototype phone is 375 px). */
+export const layout = { maxWidth: 400 } as const;
 
 export const shadow = { opacity: 0.07, radius: 10, offsetY: 2, elevation: 2 } as const;
 

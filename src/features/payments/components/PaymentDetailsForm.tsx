@@ -74,6 +74,15 @@ export function PaymentDetailsForm({
         keyboardType="email-address"
         maxLength={100}
       />
+      <FormField
+        control={control}
+        name="paymentMobile"
+        label="Payment mobile number (optional)"
+        hint="For paying to a phone number in UPI apps. 10 digits, starting with 6, 7, 8 or 9."
+        keyboardType="number-pad"
+        autoComplete="tel"
+        maxLength={10}
+      />
       <PhotoPicker
         label="UPI QR code (optional)"
         previewUri={previewUri}

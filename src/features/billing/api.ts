@@ -31,6 +31,8 @@ export type SaveArgs = {
   current: string;
   handling: Handling;
   newStart?: string;
+  /** Replaced meter only: the old meter's last reading. */
+  oldFinal?: string;
   note?: string;
   confirm?: boolean;
 };
@@ -44,6 +46,8 @@ export type BillRow = {
   fixed_maintenance_paise: number;
   water_charge_paise: number;
   total_paise: number;
+  /** Feature 014: who last generated the bill. */
+  generated_by?: string | null;
 };
 
 export type OwnBill = {
@@ -102,6 +106,8 @@ export function useSaveReading(blockId: string, month: string) {
           p_new_start_reading: args.newStart ? Number(args.newStart) : null,
           p_note: args.note?.trim() ? args.note.trim() : null,
           p_confirm: args.confirm ?? false,
+          p_old_final_reading:
+            args.handling === 'replaced' && args.oldFinal ? Number(args.oldFinal) : null,
         }),
       ) as SaveResult[];
       return rows[0] as SaveResult;
@@ -123,7 +129,7 @@ export function useBills(blockId: string | undefined, month: string, enabled = t
         await supabase
           .from('bills')
           .select(
-            'id, flat_id, litres_used, fixed_maintenance_paise, water_charge_paise, total_paise',
+            'id, flat_id, litres_used, fixed_maintenance_paise, water_charge_paise, total_paise, generated_by',
           )
           .eq('block_id', blockId as string)
           .eq('billing_month', month),

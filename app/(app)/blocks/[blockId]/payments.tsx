@@ -24,7 +24,9 @@ import { CashDialog } from '@/features/payments/components/CashDialog';
 import { ReasonDialog } from '@/features/payments/components/ReasonDialog';
 import { WaitingPaymentItem } from '@/features/payments/components/WaitingPaymentItem';
 import { billStatusLabel, billStatusTone } from '@/features/payments/status';
+import { canDo } from '@/features/scope/api';
 import { useBlockAccess } from '@/features/scope/ScopeProvider';
+import { useEnteredBy } from '@/features/secretary/useEnteredBy';
 import { MonthPicker } from '@/features/tankers/components/MonthPicker';
 import { monthLabel, monthStart, shiftMonth } from '@/features/tankers/month';
 import { userMessage } from '@/lib/errors';
@@ -38,8 +40,12 @@ export default function PaymentsScreen() {
   const { blockId } = useLocalSearchParams<{ blockId: string }>();
   const access = useBlockAccess(blockId);
   const [month, setMonth] = useState(() => monthStart(new Date()));
-  const waiting = useWaitingPayments(access?.isAdmin ? blockId : undefined);
-  const overview = usePaymentOverview(access?.isAdmin ? blockId : undefined, month);
+  const waiting = useWaitingPayments(canDo(access, 'payments') ? blockId : undefined);
+  const overview = usePaymentOverview(canDo(access, 'payments') ? blockId : undefined, month);
+  const nameOf = useEnteredBy(
+    canDo(access, 'payments') ? blockId : undefined,
+    (overview.data ?? []).flatMap((r) => r.payments.map((p) => p.reviewed_by)),
+  );
   const verify = useVerifyPayment(blockId);
   const reject = useRejectPayment(blockId);
   const undo = useUndoVerification(blockId);
@@ -56,7 +62,7 @@ export default function PaymentsScreen() {
     actions: { flexDirection: 'row', flexWrap: 'wrap', gap: t.tokens.spacing.sm },
   }));
 
-  if (!access?.isAdmin) {
+  if (!canDo(access, 'payments')) {
     return <CenteredMessage title="No access" body="Only block admins can verify payments." />;
   }
 
@@ -106,7 +112,13 @@ export default function PaymentsScreen() {
               <IconRow
                 icon="home"
                 label={row.flat_number}
-                meta={`Paid ${formatPaise(row.verified_paise)} of ${formatPaise(row.total_paise)}`}
+                meta={[
+                  `Paid ${formatPaise(row.verified_paise)} of ${formatPaise(row.total_paise)}`,
+                  ...verifiedOf(row)
+                    .map((p) => nameOf(p.reviewed_by))
+                    .filter(Boolean)
+                    .map((n) => `Entered by ${n}`),
+                ].join(' · ')}
                 chip={
                   <StatusChip
                     label={billStatusLabel(row.status, row.due_paise, row.paid_by_cash)}

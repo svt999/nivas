@@ -1,9 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { fetchActingSession } from '@/features/platform/acting';
 import { throwIfError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 
-export type Role = 'apartment_admin' | 'block_admin' | 'owner';
+export type Role = 'apartment_admin' | 'block_admin' | 'owner' | 'secretary';
+
+/** Feature 014: the five tasks a block secretary can be given. */
+export type SecretaryPermission = 'readings' | 'tankers' | 'expenses' | 'payments' | 'bills';
+export type SecretaryPermissions = Record<SecretaryPermission, boolean>;
+export type SecretaryAccess = { permissions: SecretaryPermissions; endsOn: string | null };
+/** One row of my_secretary(). */
+export type MySecretaryRow = {
+  block_id: string;
+  apartment_id: string;
+  permissions: SecretaryPermissions;
+  ends_on: string | null;
+};
 
 export type MembershipRow = {
   id: string;
@@ -34,18 +47,30 @@ export type ScopeOption = {
   ownedFlatIds: string[];
   /** Flat numbers matching ownedFlatIds (for the scope switcher). */
   ownedFlatNumbers: string[];
+  /** Feature 014: the user's secretary access in this block, or null. Never makes them an admin. */
+  secretary: SecretaryAccess | null;
+  /** Feature 014: true while the secretary view is shown (set by applyView). */
+  secretaryView?: boolean;
 };
 
-const ROLE_RANK: Record<Role, number> = { apartment_admin: 3, block_admin: 2, owner: 1 };
+const ROLE_RANK: Record<Role, number> = {
+  apartment_admin: 3,
+  block_admin: 2,
+  owner: 1,
+  secretary: 0,
+};
 
 /**
  * Turns memberships into selectable blocks (pure; unit-tested).
  * Block admins and owners get their memberships' blocks; apartment admins get every block of
  * their apartment (T021). A user with several roles in one block gets the strongest.
+ * Feature 014: a secretary membership never counts as admin; the secretary rows (my_secretary)
+ * are attached to the block as secretary.
  */
 export function buildScopeOptions(
   memberships: MembershipRow[],
   apartmentBlocks: BlockRow[],
+  secretaries: MySecretaryRow[] = [],
 ): ScopeOption[] {
   const byBlock = new Map<string, ScopeOption>();
   const apartmentAdminOf = new Set(
@@ -80,6 +105,7 @@ export function buildScopeOptions(
       isAdmin: false,
       ownedFlatIds: [],
       ownedFlatNumbers: [],
+      secretary: null,
     };
     if (ROLE_RANK[role] > ROLE_RANK[next.role]) next.role = role;
     if (flatId && !next.ownedFlatIds.includes(flatId)) {
@@ -93,7 +119,7 @@ export function buildScopeOptions(
   };
 
   for (const m of memberships) {
-    if (m.role !== 'apartment_admin' && m.block_id) {
+    if (m.role !== 'apartment_admin' && m.role !== 'secretary' && m.block_id) {
       const isOwner = m.role === 'owner';
       upsert(
         m.block_id,
@@ -108,6 +134,14 @@ export function buildScopeOptions(
   for (const b of apartmentBlocks) {
     if (apartmentAdminOf.has(b.apartment_id))
       upsert(b.id, b.name, b.apartment_id, 'apartment_admin', null);
+  }
+
+  for (const sec of secretaries) {
+    const option = byBlock.get(sec.block_id);
+    // A secretary is always an owner in the block, so the option exists; admins need no secretary view.
+    if (option && !option.isAdmin) {
+      option.secretary = { permissions: sec.permissions, endsOn: sec.ends_on };
+    }
   }
 
   return [...byBlock.values()].sort(
@@ -142,6 +176,24 @@ export async function fetchScopeOptions(userId: string): Promise<ScopeOption[]> 
       .is('ended_at', null),
   ) as unknown as MembershipRow[];
 
+  // Feature 012: a super admin acting as an apartment's admin gets that apartment's blocks as
+  // admin scopes. The database grants the same access (is_block_admin), so this only shapes UI.
+  const acting = await fetchActingSession();
+  const alreadyAdmin = memberships.some(
+    (m) => m.apartment_id === acting?.apartment_id && m.role === 'apartment_admin',
+  );
+  if (acting && !alreadyAdmin) {
+    memberships.push({
+      id: `acting-${acting.apartment_id}`,
+      role: 'apartment_admin',
+      apartment_id: acting.apartment_id,
+      block_id: null,
+      flat_id: null,
+      apartments: { name: acting.apartment_name, plan: acting.apartment_plan },
+      blocks: null,
+    });
+  }
+
   const adminApartments = [
     ...new Set(memberships.filter((m) => m.role === 'apartment_admin').map((m) => m.apartment_id)),
   ];
@@ -155,7 +207,11 @@ export async function fetchScopeOptions(userId: string): Promise<ScopeOption[]> 
             .in('apartment_id', adminApartments),
         ) as BlockRow[]);
 
-  return buildScopeOptions(memberships, blocks);
+  const secretaries = memberships.some((m) => m.role === 'secretary')
+    ? (throwIfError(await supabase.rpc('my_secretary')) as MySecretaryRow[])
+    : [];
+
+  return buildScopeOptions(memberships, blocks, secretaries);
 }
 
 export const membershipsKey = (userId: string | null) => ['memberships', userId] as const;
@@ -166,4 +222,57 @@ export function useMyScopeOptions(userId: string | null) {
     queryFn: () => fetchScopeOptions(userId as string),
     enabled: !!userId,
   });
+}
+
+// ---------------------------------------------------------------------------
+// Feature 013 US1: owner/admin view switch (app only; the database is unaffected).
+// ---------------------------------------------------------------------------
+/** 'admin', or the id of one of the user's own flats in the block. */
+export type ScopeView = string;
+
+/** True when the user can switch: admin rights or secretary access, and an owned flat in the block. */
+export function canSwitchView(option: ScopeOption | null): boolean {
+  return !!option && (option.isAdmin || !!option.secretary) && option.ownedFlatIds.length > 0;
+}
+
+/**
+ * "Admin" (or "Secretary", feature 014) plus "My flat" (one flat) or one entry per flat number.
+ * The first choice keeps the value 'admin' so the stored default works for both.
+ */
+export function viewChoices(option: ScopeOption): { value: string; label: string }[] {
+  const flats = option.ownedFlatIds.map((id, i) => ({
+    value: id,
+    label: option.ownedFlatIds.length === 1 ? 'My flat' : (option.ownedFlatNumbers[i] ?? 'My flat'),
+  }));
+  const first = option.isAdmin ? 'Admin' : 'Secretary';
+  return [{ value: 'admin', label: first }, ...flats];
+}
+
+/** The option as the chosen view sees it: in a flat view the user is an owner of that flat. */
+export function applyView(option: ScopeOption, view: ScopeView | undefined): ScopeOption {
+  if (!canSwitchView(option)) return option;
+  if (!view || view === 'admin') {
+    return option.isAdmin ? option : { ...option, secretaryView: true };
+  }
+  const index = option.ownedFlatIds.indexOf(view);
+  if (index < 0) return option.isAdmin ? option : { ...option, secretaryView: true };
+  return {
+    ...option,
+    role: 'owner',
+    isAdmin: false,
+    isApartmentAdmin: false,
+    secretary: null,
+    secretaryView: false,
+    ownedFlatIds: [option.ownedFlatIds[index] as string],
+    ownedFlatNumbers: [option.ownedFlatNumbers[index] ?? ''],
+  };
+}
+
+/**
+ * Feature 014: may this user do the task in this block? Admins always; a secretary only with the
+ * permission. The database checks the same rule (can_block_task); this only shapes the screens.
+ */
+export function canDo(option: ScopeOption | null, permission: SecretaryPermission): boolean {
+  if (!option) return false;
+  return option.isAdmin || !!option.secretary?.permissions[permission];
 }

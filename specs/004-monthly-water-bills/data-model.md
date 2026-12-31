@@ -40,13 +40,15 @@ Triggers: `set_updated_at`; closed-month guard; `audit_row_change`; first insert
 | litres_used | integer not null | snapshot from the reading |
 | tanker_cost_paise | bigint not null | snapshot of the month's total tanker cost |
 | tanker_litres | bigint not null | snapshot of the month's total litres delivered, > 0 |
+| metered_litres | bigint nullable | snapshot of total active-flat metered usage used as the allocation denominator; null on legacy bills |
 | fixed_maintenance_paise | bigint not null | ≥ 0; the effective block value at generation |
-| water_charge_paise | bigint not null | ≥ 0; whole rupees (multiple of 100) |
-| total_paise | bigint not null | `fixed_maintenance_paise + water_charge_paise` (CHECK) |
+| water_charge_paise | bigint not null | ≥ 0; rounded combined total minus fixed maintenance |
+| water_charge_exact_paise | numeric nullable | exact, unrounded tanker-cost share; null on legacy bills |
+| total_paise | bigint not null | fixed maintenance plus water charge; whole rupees (multiple of 100) |
 | generated_at | timestamptz not null | updated on regeneration only when a value changed |
 | generated_by | uuid FK → auth.users | `auth.uid()` |
 
-Unique `(flat_id, billing_month)`. CHECK `water_charge_paise % 100 = 0`.
+Unique `(flat_id, billing_month)`. CHECK `total_paise % 100 = 0`.
 
 Triggers: closed-month guard; `audit_row_change`.
 
@@ -66,11 +68,15 @@ Triggers: closed-month guard; `audit_row_change`.
 litres_used (none)       = current - previous                       -- current >= previous
 litres_used (rollover)   = 10^digits - previous + current           -- current < previous
 litres_used (replaced)   = current - new_start_reading
-water_charge_paise       = round(litres_used * tanker_cost_paise / tanker_litres / 100) * 100
-total_paise              = fixed_maintenance_paise + water_charge_paise
+total_metered_litres     = sum(litres_used) for active flats in the block/month
+water_charge_exact_paise = litres_used * tanker_cost_paise / total_metered_litres
+total_paise              = ceil((fixed_maintenance_paise + water_charge_exact_paise) / 100) * 100
+water_charge_paise       = total_paise - fixed_maintenance_paise
 ```
 
-Worked examples: previous 92,500, current 07,500, 5 digits, rollover → 15,000 L. 23 × ₹1,400 of 10 KL (3,220,000 paise, 230,000 L) → 15,000 L → ₹2,100 water. 15 × ₹1,400 + 8 × ₹1,200 (3,060,000 paise, 230,000 L) → 15,000 L → ₹1,996 water.
+`tanker_litres` remains a snapshot of tanker-delivered litres; it is not the billing denominator. Tanker costs are allocated across all metered flat usage, regardless of water source. Other source costs are not included unless separately added to the allocated cost.
+
+Worked examples: previous 92,500, current 07,500, 5 digits, rollover → 15,000 L. 23 × ₹1,400 costs ₹32,200. If active flats use 267,602 L in total, the exact allocation rate is ₹120.32795 per kL. A flat using 100,000 L has an exact tanker-cost share of ₹12,032.79; the final bill adds fixed maintenance and rounds the combined total up to a whole rupee.
 
 ## Storage
 

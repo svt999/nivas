@@ -8,18 +8,21 @@
 - **Rationale**: Principle VI: the database decides litres used, warnings, charges and totals. A table policy would let a modified client write any number.
 - **Alternatives**: Invoker RPCs plus write policies (the feature 003 pattern) were rejected because the stored litres and amounts are derived, not user-entered.
 
-## R2. Calculations from totals, rounded once
+## R2. Tanker expenses allocated by metered usage
 
 - **Decision**: Water charge in paise for one flat:
 
   ```text
-  water_charge_paise = round( litres_used * total_cost_paise / total_litres / 100 ) * 100
+  water_charge_exact_paise = litres_used * total_tanker_cost_paise / total_metered_litres
+  total_metered_litres = sum(litres_used) for active flats in the block/month
+  total_paise = ceil((fixed_maintenance_paise + water_charge_exact_paise) / 100) * 100
+  water_charge_paise = total_paise - fixed_maintenance_paise
   ```
 
-  `total_cost_paise` and `total_litres` come from `tanker_month_summary()` (feature 003), which sums `count * rate` and `count * capacity` exactly. The division uses `numeric`; there is one `round()` per flat, to a whole rupee, at the very end. Bill total = `fixed_maintenance_paise + water_charge_paise`. Cost per KL for display is `tanker_month_summary().cost_per_kl_paise`.
-- **Worked checks** (whole paise): 23 × ₹1,400, 10 KL → total cost 3,220,000 paise, 230,000 L; 15,000 L → 15,000 × 3,220,000 / 230,000 = 210,000 paise → ₹2,100. 15 × ₹1,400 + 8 × ₹1,200 → 3,060,000 paise; 15,000 × 3,060,000 / 230,000 = 199,565.2 paise → 1,995.65 rupees → ₹1,996 (199,600 paise).
-- **Rationale**: Matches the spec and Principle VI; no per-litre rate is ever rounded.
-- **Alternatives**: Rounding the per-KL rate first was rejected (it gives 1,995 for the second example).
+  `total_tanker_cost_paise` comes from `tanker_month_summary()` and sums `count * rate` exactly. `total_metered_litres` sums current readings for active flats; it may include water from tanker, borewell, or other sources. Only tanker expenses are allocated by this formula. The division uses `numeric` without intermediate rounding; each combined flat bill is rounded up to a whole rupee at the end. The displayed `cost_per_kl_paise` remains the supplier-side cost per KL delivered.
+- **Worked checks**: 23 × ₹1,400 gives tanker expenses of ₹32,200. If active flats use 267,602 L in total, the exact allocation rate is ₹120.32795 per kL. A flat using 100,000 L has an exact tanker-cost share of ₹12,032.79. Before final per-bill rounding, all exact shares sum to ₹32,200.
+- **Rationale**: Allocates the recorded tanker expense across flats in proportion to all water they meter, including water from unmetered alternative sources.
+- **Alternatives**: Dividing by tanker-delivered litres prices only the tanker volume; when total flat usage exceeds delivered tanker volume, allocated charges exceed recorded tanker expenses.
 
 ## R3. Rollover, replacement and previous reading
 
@@ -40,7 +43,7 @@
 
 ## R5. Generation, regeneration and change reporting
 
-- **Decision**: `generate_bills(block_id, month)` refuses when `total_tankers = 0` (`NO_TANKER_ENTRIES`) or an active flat has no reading (`MISSING_READINGS` with the flat numbers in the error detail). Otherwise it upserts one bill per active flat with a snapshot (`tanker_cost_paise`, `tanker_litres`, `fixed_maintenance_paise`, `litres_used`) and returns each flat's `status` (`new`, `changed`, `unchanged`) with old and new water charge and total. `bills_out_of_date(block_id, month)` compares each bill's snapshot with the current tanker totals, fixed maintenance and reading.
+- **Decision**: `generate_bills(block_id, month)` refuses when `total_tankers = 0` (`NO_TANKER_ENTRIES`), an active flat has no reading (`MISSING_READINGS` with flat numbers), or total active-flat usage is zero (`NO_METERED_USAGE`). Otherwise it upserts one bill per active flat with a snapshot (`tanker_cost_paise`, delivered `tanker_litres`, `fixed_maintenance_paise`, `litres_used`) and returns each flat's `status` (`new`, `changed`, `unchanged`) with old and new water charge and total. `billing_sheet` detects changes to aggregate metered usage so all affected bills are marked out of date.
 - **History**: the audit trigger on `bills` records old and new values per changed bill with the actor and time; unchanged bills are not rewritten (the upsert only updates when a value differs), so a no-change regeneration writes nothing and the app says so.
 - **Rationale**: One function keeps generation and regeneration identical and testable; the snapshot detects stale bills without a scheduler.
 - **Alternatives**: A separate run-history table was rejected because the audit log already keeps old and new values.

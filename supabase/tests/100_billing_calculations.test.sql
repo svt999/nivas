@@ -43,13 +43,13 @@ select results_eq(
   $$ values (true, 15000) $$, 'reading saved: 15000 litres');
 select results_eq(
   $$ select status, new_water_paise, new_total_paise from public.generate_bills((select a from ctx), date '2027-03-01') $$,
-  $$ values ('new', 210000::bigint, 310000::bigint) $$,
-  '23 x 1400 over 230,000 L: 15,000 L costs 2,100 rupees; plus 1,000 fixed = 3,100');
+  $$ values ('new', 3220000::bigint, 3320000::bigint) $$,
+  'a single active flat receives all tanker expense by metered usage; plus 1,000 fixed');
 select results_eq(
-  $$ select tanker_cost_paise, tanker_litres, fixed_maintenance_paise, water_charge_paise, total_paise, litres_used
+  $$ select tanker_cost_paise, tanker_litres, metered_litres, fixed_maintenance_paise, water_charge_paise, total_paise, litres_used
        from public.bills $$,
-  $$ values (3220000::bigint, 230000::bigint, 100000::bigint, 210000::bigint, 310000::bigint, 15000) $$,
-  'bill stores the snapshot of tanker totals, fixed maintenance and litres');
+  $$ values (3220000::bigint, 230000::bigint, 15000::bigint, 100000::bigint, 3220000::bigint, 3320000::bigint, 15000) $$,
+  'bill snapshots delivered tanker litres separately from its metered-usage denominator');
 
 -- ------------------------------------------------------------ 15 x 1400 + 8 x 1200, 10 KL
 select public.add_tanker_delivery((select a from ctx), date '2027-04-01', date '2027-04-02', 15, 1400, 10, 'V1');
@@ -58,18 +58,15 @@ select public.save_meter_reading(
   (select id from public.flats where flat_number = 'A-1'), date '2027-04-01', 30000, 'none', null, null, true);
 select results_eq(
   $$ select new_water_paise from public.generate_bills((select a from ctx), date '2027-04-01') $$,
-  $$ values (199600::bigint) $$,
-  '3,060,000 paise over 230,000 L: 15,000 L = 1,995.65 rupees; final bill rounded up to 2,996');
+  $$ values (3060000::bigint) $$,
+  'with one active flat, all 3,060,000 paise of tanker expense is allocated to its usage');
 select is((select total_paise % 100 from public.bills where billing_month = date '2027-04-01'), 0::bigint,
   'the final bill is a whole number of rupees');
 
 -- ------------------------------------------------------------ rounding only at the end, always up
 select is(
-  public.round_up_to_rupee(15000::numeric * 3060000 / 230000), 199600::bigint,
-  'formula: one rounding, at the end, up');
-select isnt(
-  (15 * round(3060000::numeric / 230 / 100) * 100)::bigint, 199600::bigint,
-  'rounding the per-KL rate to a rupee first (133) would give a different, wrong answer (1,995)');
+  public.round_up_to_rupee(3060000::numeric), 3060000::bigint,
+  'an exact whole-rupee allocation stays unchanged at final rounding');
 
 -- ------------------------------------------------------------ refusals
 select throws_ok($$ select * from public.generate_bills((select a from ctx), date '2027-05-01') $$, 'P0001',

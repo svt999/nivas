@@ -1,4 +1,4 @@
--- 010 T033 (US4): exact water charge, only the final bill rounded, always up (0045).
+-- Exact tanker-cost allocation by total metered usage; only each final bill is rounded up.
 -- Fixed maintenance in the fixture is ₹1,000.
 begin;
 select * from no_plan();
@@ -50,8 +50,14 @@ select public.save_meter_reading((select id from f where flat_number = 'A-2'), d
 select public.save_meter_reading((select id from f where flat_number = 'A-3'), date '2027-04-01', 12750, 'none', null, null, true);
 select * from public.generate_bills((select a from ctx), date '2027-04-01');
 select results_eq(
-  $$ select f.flat_number, b.water_charge_exact_paise = (b.litres_used::numeric * b.tanker_cost_paise / b.tanker_litres),
-            b.total_paise = public.round_up_to_rupee(b.fixed_maintenance_paise + b.litres_used::numeric * b.tanker_cost_paise / b.tanker_litres),
+  $$ select f.flat_number,
+            b.water_charge_exact_paise = (
+              b.litres_used::numeric * b.tanker_cost_paise /
+              (select sum(b2.litres_used)::numeric from public.bills b2
+                where b2.block_id = b.block_id and b2.billing_month = b.billing_month)),
+            b.total_paise = public.round_up_to_rupee(b.fixed_maintenance_paise + b.litres_used::numeric * b.tanker_cost_paise /
+              (select sum(b2.litres_used)::numeric from public.bills b2
+                where b2.block_id = b.block_id and b2.billing_month = b.billing_month)),
             b.total_paise % 100 = 0
        from public.bills b join f on f.id = b.flat_id
       where b.billing_month = date '2027-04-01' order by f.flat_number $$,
@@ -63,6 +69,33 @@ select ok(
 
 -- ------------------------------------------------------------ spec example: 4,500 L x ₹10,000 / 30,000 L
 select is(4500::numeric * 1000000 / 30000, 150000::numeric, 'formula gives exactly ₹1,500.00');
+
+-- ------------------------------------------------------------ tanker costs shared across total metered use
+-- May: 23 x ₹1,400 = ₹32,200; delivered 230,000 L; metered usage totals 267,602 L.
+select public.add_tanker_delivery((select a from ctx), date '2027-05-01', date '2027-05-02', 23, 1400, 10, 'V');
+select public.save_meter_reading((select id from f where flat_number = 'A-1'), date '2027-05-01', 114500, 'none', null, null, true);
+select public.save_meter_reading((select id from f where flat_number = 'A-2'), date '2027-05-01', 112751, 'none', null, null, true);
+select public.save_meter_reading((select id from f where flat_number = 'A-3'), date '2027-05-01', 80352, 'none', null, null, true);
+select * from public.generate_bills((select a from ctx), date '2027-05-01');
+select is((select sum(litres_used)::bigint from public.bills where billing_month = date '2027-05-01'),
+  267602::bigint, 'all active flat usage is the allocation denominator');
+select is(round((select sum(water_charge_exact_paise) from public.bills where billing_month = date '2027-05-01'), 0),
+  3220000::numeric, 'exact per-flat water shares sum to the tanker expense before final bill rounding');
+select is((select tanker_litres from public.bills where billing_month = date '2027-05-01' limit 1),
+  230000::bigint, 'bill snapshot still records actual tanker-delivered volume');
+select is((select metered_litres from public.bills where billing_month = date '2027-05-01' limit 1),
+  267602::bigint, 'bill snapshot records total metered usage used as the allocation denominator');
+select is((select water_charge_exact_paise from public.bills b join f on f.id = b.flat_id
+            where b.billing_month = date '2027-05-01' and f.flat_number = 'A-1'),
+  100000::numeric * 3220000 / 267602, 'a flat share uses its portion of the total metered consumption');
+
+-- A month with no metered usage cannot allocate tanker costs by usage.
+select public.add_tanker_delivery((select a from ctx), date '2027-06-01', date '2027-06-02', 1, 1400, 10, 'V');
+select public.save_meter_reading((select id from f where flat_number = 'A-1'), date '2027-06-01', 114500, 'none', null, null, true);
+select public.save_meter_reading((select id from f where flat_number = 'A-2'), date '2027-06-01', 112751, 'none', null, null, true);
+select public.save_meter_reading((select id from f where flat_number = 'A-3'), date '2027-06-01', 80352, 'none', null, null, true);
+select throws_ok($$ select * from public.generate_bills((select a from ctx), date '2027-06-01') $$,
+  'P0001', 'NO_METERED_USAGE', 'zero total metered usage is refused rather than dividing by zero');
 
 select * from finish();
 rollback;

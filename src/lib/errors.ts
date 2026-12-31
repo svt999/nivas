@@ -37,6 +37,7 @@ const MESSAGES: Record<string, (d: Details) => string> = {
   INVALID_REPLACEMENT: () =>
     "Enter the new meter's starting reading and a note, and keep the reading above it.",
   NO_TANKER_ENTRIES: () => "Add this month's tanker deliveries before generating bills.",
+  NO_METERED_USAGE: () => 'Enter positive water usage before generating bills.',
   MISSING_READINGS: (d) =>
     Array.isArray(d.flats) && d.flats.length > 0
       ? `Enter readings for: ${(d.flats as unknown[]).join(', ')}.`

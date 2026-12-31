@@ -36,6 +36,7 @@ describe('userMessage', () => {
     ['DATE_OUT_OF_MONTH', 'Choose a date inside the selected month.'],
     ['INVALID_TANKER_COUNT', 'Enter a whole number of tankers (1 or more).'],
     ['MONTH_CLOSED', "This month is closed and can't be changed."],
+    ['NO_METERED_USAGE', 'Enter positive water usage before generating bills.'],
   ])('explains %s in plain language', (code, text) => {
     expect(userMessage({ code: 'P0001', message: code })).toBe(text);
   });

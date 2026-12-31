@@ -24,9 +24,23 @@ select public.save_meter_reading((select id from f where flat_number = 'A-2'), d
 -- ------------------------------------------------------------ generation
 select results_eq(
   $$ select flat_number, status, new_water_paise, new_total_paise from public.generate_bills((select a from ctx), date '2027-03-01') $$,
-  $$ values ('A-1', 'new', 210000::bigint, 310000::bigint), ('A-2', 'new', 70000::bigint, 170000::bigint) $$,
-  'two flats billed; the inactive flat is not');
+  $$ values ('A-1', 'new', 2415000::bigint, 2515000::bigint),
+            ('A-2', 'new', 805000::bigint, 905000::bigint) $$,
+  'tanker expense is shared by the two active flats according to their 15,000:5,000 usage');
 select is((select count(*)::int from public.bills), 2, 'one bill per active flat');
+
+-- Legacy bills have no denominator snapshot and must be regenerated while the month is open.
+select tests.clear_authentication();
+update public.bills set metered_litres = null;
+select tests.authenticate_as('ba.a@test.local');
+select results_eq(
+  $$ select flat_number from public.billing_sheet((select a from ctx), date '2027-03-01') where bill_status = 'out_of_date' $$,
+  $$ values ('A-1'), ('A-2') $$,
+  'open legacy bills without a metered-usage snapshot are marked out of date');
+select results_eq(
+  $$ select status from public.generate_bills((select a from ctx), date '2027-03-01') order by flat_number $$,
+  $$ values ('unchanged'), ('unchanged') $$,
+  'regeneration stores the new denominator snapshot without reporting amount changes');
 
 -- block override of fixed maintenance is used at generation time
 select tests.clear_authentication();
@@ -38,7 +52,7 @@ select results_eq(
   'changed fixed maintenance makes both bills out of date');
 select results_eq(
   $$ select status, new_total_paise from public.generate_bills((select a from ctx), date '2027-03-01') order by flat_number $$,
-  $$ values ('changed', 360000::bigint), ('changed', 220000::bigint) $$,
+  $$ values ('changed', 2565000::bigint), ('changed', 955000::bigint) $$,
   'regeneration uses the block override and reports changed bills');
 select is((select count(*)::int from public.bills_out_of_date((select a from ctx), date '2027-03-01')), 0,
   'after regeneration nothing is out of date');
@@ -63,13 +77,14 @@ select is((select count(*)::int from public.bills_out_of_date((select a from ctx
   'a changed tanker entry makes the bills out of date');
 select results_eq(
   $$ select status, old_water_paise, new_water_paise from public.generate_bills((select a from ctx), date '2027-03-01') order by flat_number $$,
-  $$ values ('changed', 210000::bigint, 199600::bigint), ('changed', 70000::bigint, 66600::bigint) $$,
-  'changed bills show old and new water charges (1,995.65 -> 1,996 and 665.22 -> 666: final amount rounded up)');
+  $$ values ('changed', 2415000::bigint, 2295000::bigint),
+            ('changed', 805000::bigint, 765000::bigint) $$,
+  'changed tanker expenses are reallocated using the same flat-usage proportions');
 select tests.clear_authentication();
 select is(
   (select count(*)::int from public.audit_log
     where table_name = 'bills' and action = 'update'
-      and old_values->>'water_charge_paise' = '70000' and new_values->>'water_charge_paise' = '66600'),
+      and old_values->>'water_charge_paise' = '805000' and new_values->>'water_charge_paise' = '765000'),
   1, 'the audit log keeps old and new amounts');
 select isnt((select actor_id from public.audit_log where table_name = 'bills' order by id desc limit 1), null,
   'the audit log records who regenerated');
@@ -79,7 +94,8 @@ select tests.authenticate_as('ba.a@test.local');
 select public.save_meter_reading((select id from f where flat_number = 'A-1'), date '2027-03-01', 16000, 'none', null, null, true);
 select results_eq(
   $$ select flat_number from public.billing_sheet((select a from ctx), date '2027-03-01') where bill_status = 'out_of_date' $$,
-  $$ values ('A-1') $$, 'editing a reading marks only that flat''s bill out of date');
+  $$ values ('A-1'), ('A-2') $$,
+  'editing one reading changes the shared usage denominator and marks affected bills out of date');
 
 -- ------------------------------------------------------------ forged direct writes
 select throws_ok($$ update public.bills set water_charge_paise = 100 $$, '42501', null,

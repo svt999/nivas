@@ -18,7 +18,7 @@
 - [X] T001 Create folders `src/features/billing/components/`, `app/(app)/blocks/[blockId]/billing/`, `__tests__/features/billing/`
 - [ ] T002 [P] Add dependencies `expo-image-picker` and `expo-image-manipulator` with `npx expo install` and confirm `npm run build:web` still succeeds (research R6)
 - [X] T003 [P] Add a "Billing" entry link from `app/(app)/blocks/[blockId]/flats/index.tsx` to `/blocks/[blockId]/billing`
-- [X] T004 [P] Add billing error codes and messages from [database-api.md](./contracts/database-api.md) to `src/lib/errors.ts` (`INVALID_READING`, `LOWER_READING_NEEDS_CHOICE`, `INVALID_ROLLOVER`, `INVALID_REPLACEMENT`, `NO_TANKER_ENTRIES`, `MISSING_READINGS` with flat numbers from details, `INVALID_PHOTO_PATH`) with cases in `__tests__/lib/errors.test.ts`
+- [X] T004 [P] Add billing error codes and messages from [database-api.md](./contracts/database-api.md) to `src/lib/errors.ts` (`INVALID_READING`, `LOWER_READING_NEEDS_CHOICE`, `INVALID_ROLLOVER`, `INVALID_REPLACEMENT`, `NO_TANKER_ENTRIES`, `NO_METERED_USAGE`, `MISSING_READINGS` with flat numbers from details, `INVALID_PHOTO_PATH`) with cases in `__tests__/lib/errors.test.ts`
 
 ---
 
@@ -79,19 +79,19 @@
 
 ## Phase 5: User Story 5 - Generate bills from tanker costs (P1)
 
-**Goal**: Generate each flat's bill: fixed maintenance plus the water charge from total tanker cost over total litres, rounded once to the rupee.
+**Goal**: Generate each flat's bill: fixed maintenance plus its proportional share of tanker expenses over total active-flat metered usage; round the combined bill up to a whole rupee.
 
-**Independent Test**: With 23 tankers at 1,400 rupees of 10 KL, a flat using 15,000 litres gets a water charge of 2,100 rupees; with 15 at 1,400 and 8 at 1,200 it gets 1,996 rupees.
+**Independent Test**: With 23 tankers at ₹1,400 and total active-flat usage of 267,602 L, exact water shares use ₹32,200 ÷ 267,602 L and sum to ₹32,200 before final bill rounding.
 
 ### Tests
 
-- [ ] T023 [P] [US5] pgTAP `supabase/tests/100_billing_calculations.test.sql` (money part): the 23-tanker example gives water 210000 paise and total 310000 with fixed 100000; the 15 plus 8 tanker example gives water 199600 paise; rounding happens once at the end (a case where rounding the per-KL rate first would differ); litres-to-KL consistency with `tanker_month_summary`; the charge is always a multiple of 100 paise; the bill snapshot stores tanker cost, tanker litres, fixed maintenance and litres used
-- [ ] T024 [P] [US5] pgTAP `supabase/tests/102_bills.test.sql` (generation part): `generate_bills` refuses with `NO_TANKER_ENTRIES` when the month has none; refuses with `MISSING_READINGS` listing the flat numbers when an active flat has no reading; inactive flats are not billed; uses the effective block fixed maintenance (block override beats the apartment default); returns status `new` for each bill; direct INSERT or UPDATE of `bills` by an admin is refused
+- [ ] T023 [P] [US5] pgTAP billing tests: verify tanker costs are allocated by total active-flat metered usage, exact shares sum to tanker costs, delivered litres remain a separate snapshot, combined bills round up to rupees, and zero total usage is refused
+- [ ] T024 [P] [US5] pgTAP `supabase/tests/102_bills.test.sql` (generation part): `generate_bills` refuses with `NO_TANKER_ENTRIES` when the month has none and `MISSING_READINGS` when an active flat has no reading; inactive flats are not billed; tanker expenses are allocated by total metered usage; legacy open bills without a denominator snapshot are stale; uses effective fixed maintenance; direct writes are refused
 - [X] T025 [P] [US5] RNTL `__tests__/features/billing/BillList.test.tsx`: each bill shows previous, current, litres, water, fixed and total; Generate is disabled with a reason until all flats have readings and tanker entries exist
 
 ### Implementation
 
-- [X] T026 [US5] In `0020_billing_functions.sql` add `generate_bills(block_id, month)` (SECURITY DEFINER; explicit `is_block_admin` check; reads totals from `tanker_month_summary`; computes `water_charge_paise` per research R2 and `total_paise`; upserts bills with the snapshot fields from data-model.md `bills.tanker_cost_paise`, `bills.tanker_litres`, `bills.fixed_maintenance_paise`, `bills.water_charge_paise`, `bills.total_paise`; returns the per-flat result rows from database-api.md)
+- [X] T026 [US5] `generate_bills(block_id, month)` is SECURITY DEFINER and writes computed bills; revised in migration 0075 to allocate tanker expenses by total metered usage and snapshot that denominator
 - [X] T027 [P] [US5] Month rate card: reuse `tanker_month_summary` from feature 003 (no new function; `month_rate` was dropped from the contract)
 - [X] T028 [P] [US5] `src/features/billing/api.ts`: `useMonthRate`, `useBills(blockId, month)`, `useGenerateBills(blockId, month)`
 - [X] T029 [US5] Components `BillList.tsx` and a rate card in `src/features/billing/components/`; route `app/(app)/blocks/[blockId]/billing/bills.tsx`; Generate button on `billing/index.tsx` showing the reason when disabled (missing flats listed, no tanker entries)

@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "Everything in this feature belongs to the selected block, and only that block's admin can change it. Bills are generated at the start of each month for the previous month; for example, on 1 December the admin enters November's readings and generates November's bills. The admin sees one list of all flats with the previous reading filled in and types the current reading for each. Litres used is current minus previous. If the current reading is lower, the admin must choose whether the meter rolled over or was replaced. If it rolled over, litres used is 100000 minus previous plus current; for example, previous 92500 and current 07500 gives 15000 litres. If it was replaced, the admin enters the new starting reading and a note. Warn the admin if usage is more than double the flat's usual usage or close to zero, but allow saving after confirmation. The admin can attach a meter photo. The water rate uses all date-wise tanker entries for that month: cost per KL is total tanker cost divided by total KL delivered. A flat's water charge is litres used multiplied by total tanker cost divided by total litres delivered, rounded to the nearest rupee only at the end. For example, with all 23 tankers at 1400 rupees and 10 KL, a flat using 15000 litres pays 2100 rupees for water; with 15 tankers at 1400 and 8 at 1200, it pays 1996 rupees. Each bill is the fixed maintenance plus the water charge. If tanker entries change before the month is closed, the admin can regenerate the bills, and the app shows which bills changed."
+**Input**: User description: "Everything in this feature belongs to the selected block, and only that block's admin can change it. Bills are generated monthly from meter readings. The month's tanker expenses are allocated across total metered usage of active flats, including water from borewells or other sources; each flat pays in proportion to its usage. The displayed tanker cost per KL remains total tanker cost divided by total KL delivered. Add fixed maintenance to each flat's allocated tanker share and round the combined bill up to a whole rupee. Regenerate open-month bills after tanker entries, readings or settings change, and show which bills changed."
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -85,21 +85,22 @@ The admin can attach a photo of the meter to a flat's reading.
 
 ### User Story 5 - Generate bills from tanker costs (Priority: P1)
 
-After readings are entered, the admin generates the month's bills. Each flat's water charge uses the month's total tanker cost divided by total litres delivered, rounded to the nearest rupee only at the end. Each bill is the fixed maintenance plus the water charge.
+After readings are entered, the admin generates the month's bills. The month's total tanker expense is allocated across the total metered usage of active flats; water from borewells or other sources contributes to usage, but only recorded tanker expenses are included in the allocated cost. Each flat's share is proportional to its metered use. Add fixed maintenance and round the combined total up to a whole rupee.
 
 **Why this priority**: This is the purpose of the feature.
 
-**Independent Test**: With the 23-tanker example, generate bills and check a flat using 15,000 litres is charged 2,100 rupees for water.
+**Independent Test**: With 23 tankers at ₹1,400 each and active-flat usage totaling 267,602 L, verify the exact per-flat shares use ₹32,200 divided by 267,602 L and sum to ₹32,200 before bill rounding.
 
 **Acceptance Scenarios**:
 
-1. **Given** 23 tankers at 1,400 rupees of 10 KL each (total cost 32,200 rupees, 230,000 litres), **When** bills are generated, **Then** a flat that used 15,000 litres has a water charge of 2,100 rupees.
-2. **Given** 15 tankers at 1,400 rupees and 8 tankers at 1,200 rupees, all 10 KL (total cost 30,600 rupees, 230,000 litres), **When** bills are generated, **Then** a flat that used 15,000 litres has a water charge of 1,996 rupees (1,995.65 rounded at the end).
-3. **Given** fixed maintenance of 1,000 rupees and a water charge of 2,100 rupees, **When** the bill is generated, **Then** the bill total is 3,100 rupees.
+1. **Given** 23 tankers at ₹1,400 each of 10 KL and active-flat usage totaling 267,602 L, **When** bills are generated, **Then** each exact water share equals that flat's usage × ₹32,200 ÷ 267,602 L and the exact shares sum to ₹32,200.
+2. **Given** the active flats' total usage includes borewell or other-source water, **When** bills are generated, **Then** that usage is included in the denominator while only recorded tanker expenses are allocated.
+3. **Given** fixed maintenance of ₹1,000 and an exact water share of ₹2,100.20, **When** the bill is generated, **Then** the combined total is rounded up to ₹3,101 and the stored water charge is ₹2,101.
 4. **Given** the month has no tanker entries, **When** the admin tries to generate bills, **Then** generation is refused with a message that tanker entries are needed first.
 5. **Given** some active flats have no current reading, **When** the admin tries to generate bills, **Then** generation is refused and the flats missing readings are listed.
-6. **Given** the cost per KL is shown, **When** it is calculated, **Then** it equals total tanker cost divided by total KL delivered and is never an average of rates.
-7. **Given** the bill list, **When** it is shown, **Then** each flat shows previous reading, current reading, litres used, water charge, fixed maintenance and total.
+6. **Given** total usage across active flats is zero, **When** the admin tries to generate bills, **Then** generation is refused rather than dividing by zero.
+7. **Given** the cost per KL is shown, **When** it is calculated, **Then** it equals total tanker cost divided by tanker-delivered KL and is never an average of rates.
+8. **Given** the bill list, **When** it is shown, **Then** each flat shows previous reading, current reading, litres used, water charge, fixed maintenance and total.
 
 ---
 
@@ -169,10 +170,10 @@ Everything belongs to one block. Only that block's admin can enter readings, att
 - **FR-010**: The app MUST warn when litres used is more than double the flat's usual usage, or close to zero, and MUST require confirmation before saving; the confirmation MUST be recorded.
 - **FR-011**: The admin MUST be able to attach, replace and remove a meter photo per reading; photos MUST be reduced in size before saving and MUST be readable only by those who can read the reading.
 - **FR-012**: The month's water rate MUST come from all tanker entries dated within that month: cost per KL equals total tanker cost divided by total KL delivered.
-- **FR-013**: A flat's water charge MUST equal litres used multiplied by total tanker cost divided by total litres delivered, rounded to the nearest rupee only at the end.
-- **FR-014**: Each bill MUST equal the block's fixed maintenance plus the water charge, and MUST be stored in whole paise.
-- **FR-015**: Bills MUST NOT be generated when the month has no tanker entries or when any active flat lacks a current reading; the missing items MUST be listed.
-- **FR-016**: All bill and rate calculations MUST be done by the database, never by the app, using exact whole numbers and rounding once at the end.
+- **FR-013**: A flat's exact water share MUST equal its litres used multiplied by total tanker cost divided by total metered litres used by all active flats in the block and month. Metered usage includes all water sources; only recorded tanker expenses are allocated by this formula.
+- **FR-014**: Each bill MUST equal the block's fixed maintenance plus the allocated water share; the combined total MUST be rounded up to the next whole rupee and stored in whole paise.
+- **FR-015**: Bills MUST NOT be generated when the month has no tanker entries, when any active flat lacks a current reading, or when total active-flat usage is zero; missing readings MUST be listed.
+- **FR-016**: All bill and rate calculations MUST be done by the database, never by the app, using exact numeric arithmetic and rounding only the final combined bill up to a whole rupee.
 - **FR-017**: While the month is open, the admin MUST be able to regenerate bills after tanker entries, readings or settings change, and the app MUST show which bills changed with their old and new amounts.
 - **FR-018**: Readings and bills of a closed month MUST NOT be changeable by any role.
 - **FR-019**: Every reading change, confirmation, photo change, bill generation and regeneration MUST be logged with who, when, and old and new values; logs MUST NOT be editable or deletable.

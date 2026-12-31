@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
 import { AppMessage } from '@/components/AppMessage';
@@ -18,7 +18,7 @@ import { useStyles } from '@/theme/useAppTheme';
 import type { BillPayment, PaymentDetails } from '../api';
 import { billCaption, paidByText, partyText } from '../payer';
 import { billStatusLabel, billStatusTone, paymentStatusLabel, paymentStatusTone } from '../status';
-import { upiLink, upiNote } from '../upi';
+import { launchUpiApp, upiLink, upiNote } from '../upi';
 
 type Props = {
   bill: BillPayment;
@@ -49,7 +49,9 @@ export function BillPaymentCard({ bill, details, onReport, openUrl = Linking.ope
     setOpenError(null);
     const url = upiLink(details, bill.upi_amount, upiNote(bill.flat_number, bill.billing_month));
     try {
-      await openUrl(url);
+      await launchUpiApp(url, Platform.OS === 'web', openUrl, (target) => {
+        window.location.href = target;
+      });
     } catch {
       setOpenError(NO_UPI_APP);
     }

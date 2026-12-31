@@ -5,7 +5,7 @@ import {
   reportPaymentSchema,
 } from '@/features/payments/schemas';
 import { billStatusLabel, billStatusTone } from '@/features/payments/status';
-import { upiLink, upiNote } from '@/features/payments/upi';
+import { launchUpiApp, upiLink, upiNote } from '@/features/payments/upi';
 
 describe('bill status labels', () => {
   it.each([
@@ -35,6 +35,14 @@ describe('UPI link', () => {
     expect(url).toBe(
       'upi://pay?pa=blocka%40sbi&pn=Block%20A%20%26%20Co&am=3100.50&cu=INR&tn=A-101%20Nov%202026%20maintenance',
     );
+  });
+
+  it('navigates the current web tab to the UPI URI', async () => {
+    const openNative = jest.fn(async () => true);
+    const navigateWeb = jest.fn();
+    await launchUpiApp('upi://pay?pa=assoc%40bank', true, openNative, navigateWeb);
+    expect(navigateWeb).toHaveBeenCalledWith('upi://pay?pa=assoc%40bank');
+    expect(openNative).not.toHaveBeenCalled();
   });
 });
 

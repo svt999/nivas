@@ -27,3 +27,16 @@ export function upiLink(
     .join('&');
   return `upi://pay?${params}`;
 }
+
+export function launchUpiApp(
+  url: string,
+  isWeb: boolean,
+  openNative: (url: string) => Promise<unknown>,
+  navigateWeb: (url: string) => void,
+): Promise<void> {
+  if (isWeb) {
+    navigateWeb(url);
+    return Promise.resolve();
+  }
+  return openNative(url).then(() => undefined);
+}

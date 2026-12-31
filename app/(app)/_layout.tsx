@@ -2,13 +2,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Redirect, Stack, usePathname, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { Snackbar } from 'react-native-paper';
 
 import { ActingBanner } from '@/components/ActingBanner';
 import { SecretaryBanner } from '@/components/SecretaryBanner';
 import { AppTopBar } from '@/components/AppTopBar';
 import { BottomNav } from '@/components/BottomNav';
 import { CenteredMessage } from '@/components/CenteredMessage';
+import { useMessages } from '@/components/MessageProvider';
 import { ScopeSwitcher } from '@/components/ScopeSwitcher';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { TopBarProvider, useTopBarInfo } from '@/components/TopBarContext';
@@ -21,6 +21,7 @@ import {
   useActingSession,
   useStopActing,
 } from '@/features/platform/acting';
+import { ownFlatNumbers } from '@/features/scope/api';
 import { ScopeProvider, useScope } from '@/features/scope/ScopeProvider';
 import { TransferArea } from '@/features/transfer/TransferArea';
 import { useStyles } from '@/theme/useAppTheme';
@@ -64,6 +65,13 @@ function SignedInShell() {
   const { userId } = useAuth();
   const acting = useActingSession(userId).data ?? null;
   const stopActing = useStopActing();
+  const { show } = useMessages();
+  // Tells the user why a screen changed after they lost a role.
+  useEffect(() => {
+    if (notice === null) return;
+    show({ type: 'warning', text: notice });
+    clearNotice();
+  }, [notice, show, clearNotice]);
 
   // Every screen opened while acting is logged (platform_log_view).
   useEffect(() => {
@@ -89,7 +97,7 @@ function SignedInShell() {
       <AppTopBar
         apartment={current?.apartmentName}
         block={current?.blockName}
-        flat={current && !current.isAdmin ? current.ownedFlatNumbers.join(', ') : undefined}
+        flat={current && !current.isAdmin ? ownFlatNumbers(current).join(', ') : undefined}
         month={info.month}
         title={info.title}
         greeting={info.greeting}
@@ -118,14 +126,6 @@ function SignedInShell() {
           router.replace('/');
         }}
       />
-      <Snackbar
-        visible={notice !== null}
-        onDismiss={clearNotice}
-        duration={8000}
-        action={{ label: 'OK', onPress: clearNotice }}
-      >
-        {notice ?? ''}
-      </Snackbar>
     </View>
   );
 }

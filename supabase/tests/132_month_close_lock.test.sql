@@ -3,6 +3,7 @@ begin;
 select * from no_plan();
 
 select tests.setup_fixture();
+select tests.set_name('ba.a@test.local', 'Asha Admin');
 
 create temp table ctx as select tests.block_id('Apartment X', 'A') as a;
 grant select on ctx to authenticated;
@@ -45,7 +46,7 @@ select lives_ok($$ select public.close_month((select a from ctx), date '2026-11-
 select is((select snapshot ->> 'closing_paise' from public.month_closes where month = date '2026-11-01'),
   (select j ->> 'closing_paise' from live), 'snapshot holds the closing balance');
 select is((public.block_month_summary((select a from ctx), date '2026-11-01') ->> 'is_closed')::boolean, true, 'summary shows closed');
-select is(public.block_month_summary((select a from ctx), date '2026-11-01') ->> 'closed_by_email', 'ba.a@test.local', 'who closed it');
+select is(public.block_month_summary((select a from ctx), date '2026-11-01') ->> 'closed_by_email', 'Asha Admin', 'who closed it');
 select is((public.block_month_summary((select a from ctx), date '2026-12-01') ->> 'opening_paise'),
   (select j ->> 'closing_paise' from live), 'December opens with November''s saved closing');
 

@@ -5,7 +5,8 @@ import { Dialog, Text } from 'react-native-paper';
 import { z } from 'zod';
 
 import { DialogButton } from '@/components/DialogButton';
-import { FormError } from '@/components/FormError';
+import { AppMessage } from '@/components/AppMessage';
+import type { ShownMessage } from '@/components/MessageProvider';
 import { FormField } from '@/components/FormField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { userMessage } from '@/lib/errors';
@@ -31,7 +32,7 @@ export function ManageApartmentDialog({ apartment, onClose, onToggleStatus }: Pr
     resolver: zodResolver(schema),
     defaultValues: { email: '' },
   });
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<ShownMessage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const s = useStyles((t) => ({
     body: { ...t.tokens.type.bodyLarge, color: t.tokens.colors.text },
@@ -46,8 +47,11 @@ export function ManageApartmentDialog({ apartment, onClose, onToggleStatus }: Pr
       reset();
       setMessage(
         emailSent
-          ? 'Invitation sent.'
-          : 'Invitation saved, but the email could not be sent. They can still sign in with that email to join.',
+          ? { type: 'success', text: 'Invitation sent.' }
+          : {
+              type: 'warning',
+              text: 'Invitation saved, but the email could not be sent. They can still sign in with that email to join.',
+            },
       );
     } catch (e) {
       setError(userMessage(e));
@@ -83,7 +87,11 @@ export function ManageApartmentDialog({ apartment, onClose, onToggleStatus }: Pr
           autoCapitalize="none"
           autoComplete="email"
         />
-        <FormError message={error ?? message} testID="invite-message" />
+        <AppMessage
+          type={message?.type ?? 'error'}
+          text={error ?? message?.text}
+          testID="invite-message"
+        />
         <PrimaryButton
           onPress={() => void submit()}
           loading={assign.isPending}

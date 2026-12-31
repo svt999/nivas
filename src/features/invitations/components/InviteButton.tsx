@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Dialog, HelperText, Portal, Text } from 'react-native-paper';
+import { Dialog, Portal, Text } from 'react-native-paper';
 
+import { AppMessage } from '@/components/AppMessage';
 import { DialogButton } from '@/components/DialogButton';
 import { BigButton } from '@/components/BigButton';
 import { StatusChip } from '@/components/StatusChip';
@@ -28,7 +29,6 @@ type Props = {
 /** Invite / Resend for one flat (FR-012–FR-014). Hidden once the owner has joined. */
 export function InviteButton({ flatId, email, status }: Props) {
   const send = useSendInvite();
-  const styles = useStyles((t) => ({ text: { ...t.tokens.type.body } }));
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
 
   if (status === 'joined') return null;
@@ -60,20 +60,18 @@ export function InviteButton({ flatId, email, status }: Props) {
         {label}
       </BigButton>
       {!hasEmail ? (
-        <HelperText type="info" visible style={styles.text} testID="invite-hint">
-          Add the owner&apos;s email address to send an invitation.
-        </HelperText>
+        <AppMessage
+          type="info"
+          closable={false}
+          text="Add the owner's email address to send an invitation."
+          testID="invite-hint"
+        />
       ) : null}
-      {message ? (
-        <HelperText
-          type={message.error ? 'error' : 'info'}
-          visible
-          style={styles.text}
-          testID="invite-message"
-        >
-          {message.text}
-        </HelperText>
-      ) : null}
+      <AppMessage
+        type={message?.error ? 'error' : 'success'}
+        text={message?.text}
+        testID="invite-message"
+      />
     </View>
   );
 }

@@ -13,17 +13,23 @@ type Props = {
   onDismiss: () => void;
 };
 
-/** Describes the user's role in a block, e.g. "Block admin · owner of A-101". */
+/** Describes the user's role in a block, e.g. "Block admin · owner of A-101" or "Tenant of A-101". */
 export function describeScope(option: ScopeOption): string {
   const role =
     option.role === 'apartment_admin'
       ? 'Apartment admin'
       : option.role === 'block_admin'
         ? 'Block admin'
-        : 'Owner';
-  const flats = option.ownedFlatNumbers.join(', ');
-  if (!flats) return role;
-  return option.role === 'owner' ? `Owner of ${flats}` : `${role} · owner of ${flats}`;
+        : null;
+  const text = [
+    role,
+    option.ownedFlatNumbers.length > 0 ? `owner of ${option.ownedFlatNumbers.join(', ')}` : null,
+    option.rentedFlatNumbers.length > 0 ? `tenant of ${option.rentedFlatNumbers.join(', ')}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  if (!text) return option.role === 'tenant' ? 'Tenant' : 'Owner';
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** Lets someone with several memberships switch apartment/block/flat (FR-017). */

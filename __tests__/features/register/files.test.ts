@@ -9,7 +9,7 @@ import {
   registerWorkbook,
 } from '@/features/register/files';
 
-import { meta, ownerRows, row } from './fixtures';
+import { meta, ownerRows, rentedRow, row } from './fixtures';
 
 describe('register files', () => {
   it('header has apartment, block, period and generated date', () => {
@@ -47,6 +47,16 @@ describe('register files', () => {
     const pdf = registerPdfRows([big]);
     expect(pdf[1]).toContain('₹1,23,456');
     expect(pdf[2]?.[0]).toBe('Total');
+  });
+
+  it('shows "Name (Rented)" under Resident in every format', () => {
+    const sheet = registerSheetRows([rentedRow, row({})], meta);
+    expect(sheet[4]?.[1]).toBe('Resident');
+    expect(sheet[5]?.[1]).toBe('Meena Rao (Rented)');
+    expect(sheet[6]?.[1]).toBe('Ravi Kumar');
+    expect(registerCsv([rentedRow], meta)).toContain('A-3,Meena Rao (Rented),');
+    expect(registerPdfRows([rentedRow])[1]?.[1]).toBe('Meena Rao (Rented)');
+    expect(registerCsv([rentedRow], meta)).not.toMatch(/@|\b[6-9]\d{9}\b/);
   });
 
   it('file names', () => {

@@ -8,7 +8,7 @@ import { CenteredMessage } from '@/components/CenteredMessage';
 import { DateField } from '@/components/DateField';
 import { DetailCard } from '@/components/DetailCard';
 import { DialogButton } from '@/components/DialogButton';
-import { FormError } from '@/components/FormError';
+import { AppMessage } from '@/components/AppMessage';
 import { OutlinedButton } from '@/components/OutlinedButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useTopBar } from '@/components/TopBarContext';
@@ -81,7 +81,11 @@ export function SecretaryScreen({ blockId }: { blockId: string }) {
   if (current.isPending) return <CenteredMessage loading />;
   if (current.error) {
     return (
-      <CenteredMessage title="Couldn't load the secretary" body={userMessage(current.error)} />
+      <CenteredMessage
+        error
+        title="Couldn't load the secretary"
+        body={userMessage(current.error)}
+      />
     );
   }
 
@@ -190,12 +194,8 @@ export function SecretaryScreen({ blockId }: { blockId: string }) {
           testID="secretary-ends-on"
         />
 
-        <FormError message={formError ?? error} testID="secretary-error" />
-        {saved ? (
-          <Text style={s.body} testID="secretary-saved">
-            {saved}
-          </Text>
-        ) : null}
+        <AppMessage type="error" text={formError ?? error} testID="secretary-error" />
+        <AppMessage type="success" text={saved} testID="secretary-saved" />
 
         <PrimaryButton
           onPress={() => void handleSubmit(onSave)()}

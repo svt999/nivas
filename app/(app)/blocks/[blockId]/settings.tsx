@@ -3,8 +3,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Fragment, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { ScrollView } from 'react-native';
-import { Dialog, Divider, HelperText, Portal, Text } from 'react-native-paper';
+import { Dialog, Divider, Portal, Text } from 'react-native-paper';
 
+import { AppMessage } from '@/components/AppMessage';
 import { DialogButton } from '@/components/DialogButton';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { DetailCard } from '@/components/DetailCard';
@@ -41,7 +42,6 @@ export default function BlockSettingsScreen() {
   const styles = useStyles((t) => ({
     container: { padding: t.tokens.spacing.lg, gap: t.tokens.spacing.md },
     intro: { ...t.tokens.type.bodyLarge, color: t.tokens.colors.text },
-    message: { ...t.tokens.type.body },
   }));
 
   const { control, handleSubmit, reset } = useForm<SettingsFormValues>({
@@ -50,10 +50,12 @@ export default function BlockSettingsScreen() {
   });
 
   if (!access)
-    return <CenteredMessage title="No access" body="You don't have access to this block." />;
+    return <CenteredMessage error title="No access" body="You don't have access to this block." />;
   if (settings.isPending) return <CenteredMessage loading />;
   if (settings.error || !settings.data) {
-    return <CenteredMessage title="Couldn't load settings" body={userMessage(settings.error)} />;
+    return (
+      <CenteredMessage error title="Couldn't load settings" body={userMessage(settings.error)} />
+    );
   }
 
   const row = settings.data;
@@ -97,16 +99,11 @@ export default function BlockSettingsScreen() {
           : 'Maintenance and billing for your block.'}
       </Text>
 
-      {message ? (
-        <HelperText
-          type={message.error ? 'error' : 'info'}
-          visible
-          style={styles.message}
-          testID="settings-message"
-        >
-          {message.text}
-        </HelperText>
-      ) : null}
+      <AppMessage
+        type={message?.error ? 'error' : 'success'}
+        text={message?.text}
+        testID="settings-message"
+      />
 
       <DetailCard>
         {visible.map((meta, i) => (

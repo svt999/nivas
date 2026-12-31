@@ -59,7 +59,7 @@ const MESSAGES: Record<string, (d: Details) => string> = {
   INVALID_SETTING: (d) =>
     (typeof d.setting === 'string' && (SETTING_MESSAGES as Record<string, string>)[d.setting]) ||
     'This setting is out of range.',
-  NO_EMAIL: () => 'Add an email address for this owner before sending an invitation.',
+  NO_EMAIL: () => 'Add an email address before sending an invitation.',
   TOO_SOON: () => 'An invitation was just sent. Please wait a minute before sending it again.',
   EMAIL_FAILED: () => "The invitation email couldn't be sent. Please try again in a few minutes.",
   NOT_A_JOINED_OWNER: () =>
@@ -129,6 +129,19 @@ const MESSAGES: Record<string, (d: Details) => string> = {
   ALREADY_JOINED: () => 'This person has already signed in, so no invitation is needed.',
   ALREADY_MEMBER: () => 'This person already has that role.',
   INVALID_ROLE: () => 'Choose a valid role for this person.',
+  // Feature 017: tenants and payers.
+  TENANT_EXISTS: () => 'This flat already has a tenant. End the current tenancy first.',
+  TENANT_IS_OWNER: () => "The tenant's email must be different from the owner's.",
+  TENANT_HAS_ROLE: () => 'This person is an admin or secretary here. Hand over that role first.',
+  TENANT_NOT_ELIGIBLE: () =>
+    "A tenant can't be an admin or secretary of the block where they rent.",
+  TENANT_JOINED: () =>
+    "The tenant has joined, so the email can't be changed. End the tenancy to add someone else.",
+  TENANCY_ENDED: () => 'This tenancy has ended.',
+  INVALID_PAYER: () => 'Choose who pays the bill.',
+  NOT_PAYER: () => 'You are not the person who pays this bill.',
+  PARTY_REQUIRED: () => 'Choose whether the owner or the tenant paid.',
+  PAYER_LOCKED: () => "The payer can't be changed because this bill already has a payment.",
   INVALID_NAME: () => 'Enter a name of 1 to 100 characters.',
   EMAIL_TAKEN: () => 'Another account already uses this email.',
   AUTH_FAILED: () => "Sign-in settings couldn't be changed. Please try again.",
@@ -172,6 +185,24 @@ export function userMessage(err: unknown): string {
   const e = asRecord(err) ?? {};
   const fn = MESSAGES[code];
   return fn ? fn(parseDetails(e.details)) : GENERIC_ERROR;
+}
+
+/** Form fields for errors that are about one field, so the message also appears under it. */
+const ERROR_FIELDS: Record<string, string> = {
+  INVALID_NAME: 'name',
+  INVALID_EMAIL: 'email',
+  INVALID_MOBILE: 'mobile',
+  TENANT_IS_OWNER: 'email',
+  TENANT_HAS_ROLE: 'email',
+  TENANT_JOINED: 'email',
+  INVALID_PAYER: 'payer',
+  PARTY_REQUIRED: 'party',
+};
+
+/** The form field a server error is about, or null when it is about the whole action. */
+export function errorField(err: unknown): string | null {
+  const code = err instanceof AppError ? err.code : errorCode(err);
+  return (code && ERROR_FIELDS[code]) || null;
 }
 
 /** Error class carrying the server error so screens can show `userMessage(err)`. */

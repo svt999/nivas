@@ -1,5 +1,7 @@
 import { View } from 'react-native';
-import { HelperText, Text } from 'react-native-paper';
+import { Text } from 'react-native-paper';
+
+import { AppMessage } from '@/components/AppMessage';
 
 import { DetailCard } from '@/components/DetailCard';
 import { IconRow } from '@/components/IconRow';
@@ -90,11 +92,7 @@ export function GenerateBar({
       : null;
   return (
     <View style={s.bar}>
-      {reason ? (
-        <HelperText type="info" visible testID="generate-reason">
-          {reason}
-        </HelperText>
-      ) : null}
+      <AppMessage type="info" closable={false} text={reason} testID="generate-reason" />
       <PrimaryButton
         onPress={onGenerate}
         disabled={reason !== null || busy}

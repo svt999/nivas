@@ -5,7 +5,7 @@ import { RegisterScreen } from '@/features/register/RegisterScreen';
 import type { ScopeOption } from '@/features/scope/api';
 
 import { renderWithProviders } from '../../testUtils';
-import { ownerRows, row } from './fixtures';
+import { ownerRows, rentedRow, row } from './fixtures';
 
 jest.mock('@/components/TopBarContext', () => ({ useTopBar: jest.fn() }));
 
@@ -53,6 +53,15 @@ describe('RegisterScreen', () => {
     );
     await render();
     expect(screen.getAllByText('Paid')).toHaveLength(2);
+  });
+
+  it('tags a rented flat and shows the tenant, not the owner', async () => {
+    mockRegister.mockReturnValue(ok([rentedRow, row({})]));
+    await render();
+    expect(screen.getByText('Resident')).toBeOnTheScreen();
+    expect(screen.getByTestId('register-row-A-3')).toHaveTextContent(/Meena Rao.*Rented/);
+    expect(screen.getByTestId('register-row-A-3')).not.toHaveTextContent(/Ravi Kumar/);
+    expect(screen.getByTestId('register-row-A-1')).not.toHaveTextContent(/Rented/);
   });
 
   it('empty month: message and no download', async () => {

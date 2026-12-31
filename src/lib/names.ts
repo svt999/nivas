@@ -13,10 +13,15 @@ export function nameFromEmail(
   return { first, last, full: last ? `${first} ${last}` : first };
 }
 
-/** A person's name for display: a real name is kept; an email becomes a name made from it. */
+/**
+ * The name the database returned, as it is ("Platform Admin" for the platform admin). An email is
+ * never shown and never turned into a name.
+ */
 export function displayPerson(value: string | null | undefined, fallback = ''): string {
   const v = (value ?? '').trim();
   if (!v) return fallback;
-  if (!v.includes('@')) return v;
-  return nameFromEmail(v)?.full ?? fallback;
+  return v.includes('@') ? 'Name not available' : v;
 }
+
+/** Shown instead of a platform admin's personal name in every log and history. */
+export const PLATFORM_ADMIN = 'Platform Admin';

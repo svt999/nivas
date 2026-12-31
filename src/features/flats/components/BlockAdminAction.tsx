@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Dialog, HelperText, Portal, Text } from 'react-native-paper';
+import { Dialog, Portal, Text } from 'react-native-paper';
 
+import { AppMessage } from '@/components/AppMessage';
 import { DialogButton } from '@/components/DialogButton';
 import { BigButton } from '@/components/BigButton';
 import { userMessage } from '@/lib/errors';
@@ -68,16 +69,11 @@ export function BlockAdminAction({
       >
         Make block admin
       </BigButton>
-      {message ? (
-        <HelperText
-          type={message.error ? 'error' : 'info'}
-          visible
-          style={styles.text}
-          testID="block-admin-message"
-        >
-          {message.text}
-        </HelperText>
-      ) : null}
+      <AppMessage
+        type={message?.error ? 'error' : 'success'}
+        text={message?.text}
+        testID="block-admin-message"
+      />
       <Portal>
         <Dialog visible={open} onDismiss={() => setOpen(false)}>
           <Dialog.Title>Make {ownerName} the block admin?</Dialog.Title>

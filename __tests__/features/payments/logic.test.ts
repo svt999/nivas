@@ -9,8 +9,8 @@ import { upiLink, upiNote } from '@/features/payments/upi';
 
 describe('bill status labels', () => {
   it.each([
-    ['unpaid', 310000, false, 'Unpaid', 'bad'],
-    ['waiting', 310000, false, 'Waiting for verification', 'info'],
+    ['unpaid', 310000, false, 'Unpaid', 'warn'],
+    ['waiting', 310000, false, 'Waiting for verification', 'warn'],
     ['partly_paid', 110000, false, 'Partly paid · ₹1,100 due', 'warn'],
     ['paid', 0, false, 'Paid', 'ok'],
     ['paid', 0, true, 'Paid (cash)', 'ok'],

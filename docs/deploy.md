@@ -58,8 +58,11 @@ Supabase's built-in mailer only delivers to your own team members and sends only
 npx supabase secrets set APP_URL=https://nivas.pages.dev
 npx supabase functions deploy send-owner-invite
 npx supabase functions deploy send-staff-invite
+npx supabase functions deploy send-tenant-invite
 npx supabase functions deploy platform-user-auth
 ```
+
+`send-tenant-invite` emails a tenant when an admin or owner marks a flat as rented.
 
 `platform-user-auth` handles the super admin's sign-in actions (deactivate, reactivate, change email, resend invite).
 

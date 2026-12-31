@@ -1,8 +1,9 @@
 import type { ComponentProps } from 'react';
 import { View } from 'react-native';
 import { Controller, type Control, type FieldValues, type Path } from 'react-hook-form';
-import { HelperText, TextInput } from 'react-native-paper';
+import { TextInput } from 'react-native-paper';
 
+import { FieldMessage } from '@/components/FieldMessage';
 import { useStyles } from '@/theme/useAppTheme';
 
 type Props<T extends FieldValues> = {
@@ -61,15 +62,7 @@ export function FormField<T extends FieldValues>({
             style={styles.input}
             {...inputProps}
           />
-          {error?.message ? (
-            <HelperText type="error" visible testID={`error-${name}`}>
-              {error.message}
-            </HelperText>
-          ) : hint ? (
-            <HelperText type="info" visible>
-              {hint}
-            </HelperText>
-          ) : null}
+          <FieldMessage error={error?.message} hint={hint} testID={`error-${name}`} />
         </View>
       )}
     />

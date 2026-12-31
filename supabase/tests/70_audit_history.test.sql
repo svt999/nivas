@@ -3,6 +3,8 @@ begin;
 select * from no_plan();
 
 select tests.setup_fixture();
+select tests.set_name('ba.a@test.local', 'Asha Admin');
+select tests.set_name('aa.x@test.local', 'Xavier Admin');
 select tests.authenticate_as('ba.a@test.local');
 select public.create_flat(tests.block_id('Apartment X', 'A'), 'A-101', 'Ravi', 'ravi@test.local');
 select public.update_flat(tests.flat_id('Apartment X', 'A', 'A-101'), 'A-101', 'Ravi Kumar', 'ravi@test.local', null);
@@ -20,9 +22,9 @@ select tests.authenticate_as('ba.a@test.local');
 select results_eq(
   format($$ select table_name, action, actor_email from pg_temp.history(array['flats', 'flat_owner_contacts'], %L)
             order by action, table_name $$, tests.flat_id('Apartment X', 'A', 'A-101')),
-  $$ values ('flat_owner_contacts', 'insert', 'ba.a@test.local'),
-            ('flats', 'insert', 'ba.a@test.local'),
-            ('flats', 'update', 'ba.a@test.local') $$,
+  $$ values ('flat_owner_contacts', 'insert', 'Asha Admin'),
+            ('flats', 'insert', 'Asha Admin'),
+            ('flats', 'update', 'Asha Admin') $$,
   'the block admin sees who created and changed the flat');
 select results_eq(
   format($$ select old_values ->> 'owner_name', new_values ->> 'owner_name'
@@ -57,7 +59,7 @@ select results_eq(
   format($$ select action, actor_email, new_values ->> 'fixed_maintenance_paise'
             from pg_temp.history(array['apartment_settings'], %L) where action = 'update' $$,
          tests.apartment_id('Apartment X')),
-  $$ values ('update', 'aa.x@test.local', '120000') $$,
+  $$ values ('update', 'Xavier Admin', '120000') $$,
   'settings history shows who changed what');
 
 select * from finish();

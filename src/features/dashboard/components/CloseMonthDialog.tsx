@@ -1,7 +1,7 @@
 import { Dialog, Portal, Text } from 'react-native-paper';
 
 import { DialogButton } from '@/components/DialogButton';
-import { FormError } from '@/components/FormError';
+import { AppMessage } from '@/components/AppMessage';
 import { monthLabel } from '@/features/tankers/month';
 import { userMessage } from '@/lib/errors';
 import { formatPaise } from '@/lib/format';
@@ -43,7 +43,6 @@ export function CloseMonthDialog({
 }: Props) {
   const s = useStyles((t) => ({
     body: { ...t.tokens.type.body, color: t.tokens.colors.text, marginBottom: t.tokens.spacing.sm },
-    warn: { ...t.tokens.type.body, color: t.tokens.colors.warn, marginBottom: t.tokens.spacing.xs },
   }));
   const blocker = preview?.blocker ? userMessage({ message: preview.blocker }) : null;
   const sum = preview?.summary;
@@ -65,12 +64,10 @@ export function CloseMonthDialog({
                 </Text>
               ) : null}
               {closeWarnings(preview).map((w) => (
-                <Text key={w} style={s.warn}>
-                  {w}
-                </Text>
+                <AppMessage key={w} type="warning" closable={false} text={w} />
               ))}
               {blocker ? (
-                <FormError message={blocker} testID="close-blocker" />
+                <AppMessage type="error" text={blocker} testID="close-blocker" />
               ) : (
                 <Text style={s.body}>
                   After closing, nothing dated in this month can be changed. Corrections go in as
@@ -79,7 +76,7 @@ export function CloseMonthDialog({
               )}
             </>
           )}
-          <FormError message={serverError} />
+          <AppMessage type="error" text={serverError} testID="server-error" />
         </Dialog.Content>
         <Dialog.Actions>
           <DialogButton onPress={onDismiss}>Cancel</DialogButton>

@@ -1,6 +1,7 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 
 import type { AmcRow } from '@/features/amc/api';
+import { NoticeList } from '@/features/notices/components/NoticeList';
 import type { SpendingItem } from '@/features/expenses/api';
 import type { OwnerAccounts, OwnerBillRow, PaymentHistoryRow } from '@/features/owner/api';
 import {
@@ -72,6 +73,37 @@ describe('OwnerBillsList', () => {
     expect(screen.queryByTestId('statement-A-102')).toBeNull();
     await fireEvent.press(screen.getByTestId('statement-A-101'));
     expect(onStatement).toHaveBeenCalledWith('f1', 'A-101');
+  });
+
+  it("shows a tenant's part of a split bill, never the whole bill, on their own card", async () => {
+    await renderWithProviders(
+      <OwnerBillsList
+        rows={[row({ flat_number: 'A-101', is_mine: true, own_flat_id: 'f1' }), row()]}
+        ownBills={[
+          {
+            flat_id: 'f1',
+            flat_number: 'A-101',
+            previous_reading: 0,
+            current_reading: 15000,
+            litres_used: 15000,
+            fixed_maintenance_paise: null,
+            water_charge_paise: 210000,
+            total_paise: 210000,
+          },
+        ]}
+      />,
+    );
+    const own = within(screen.getByTestId('own-A-101'));
+    expect(own.getByText('Your part: water')).toBeOnTheScreen();
+    expect(own.queryByText('Maintenance')).toBeNull();
+    expect(own.queryByText('₹3,100')).toBeNull();
+  });
+
+  it("has no card for an earlier resident's bill", async () => {
+    await renderWithProviders(
+      <OwnerBillsList rows={[row({ flat_number: 'A-101', is_mine: true })]} ownBills={[]} />,
+    );
+    expect(screen.queryByTestId('own-A-101')).toBeNull();
   });
 
   it('shows an empty message when there are no bills', async () => {
@@ -189,6 +221,8 @@ describe('PaymentHistoryList', () => {
     upi_ref: '222222222222',
     status: 'verified',
     reason: null,
+    party: 'owner',
+    payer_name: 'Asha',
     ...over,
   });
 
@@ -213,8 +247,44 @@ describe('PaymentHistoryList', () => {
     expect(screen.getByTestId('history-p3')).toHaveTextContent(/Cash/);
   });
 
+  it('says who paid once a tenant has paid too', async () => {
+    await renderWithProviders(
+      <PaymentHistoryList
+        rows={[p({ id: 'p1', party: 'tenant', payer_name: 'Ravi' }), p({ id: 'p2' })]}
+      />,
+    );
+    expect(screen.getByTestId('history-p1')).toHaveTextContent(/Ravi \(tenant\)/);
+    expect(screen.getByTestId('history-p2')).toHaveTextContent(/Asha \(owner\)/);
+  });
+
   it('shows an empty message', async () => {
     await renderWithProviders(<PaymentHistoryList rows={[]} />);
     expect(screen.getByText("You haven't made any payments yet.")).toBeOnTheScreen();
+  });
+});
+
+describe('bill notice for a rented flat', () => {
+  it('shows the month, the amount and who pays, and can be dismissed', async () => {
+    const onDismiss = jest.fn();
+    await renderWithProviders(
+      <NoticeList
+        notices={[
+          {
+            id: 'n1',
+            apartment_id: 'x',
+            block_id: 'b1',
+            kind: 'bill_ready',
+            title: 'Bill ready for A-101',
+            body: 'The bill for Nov 2026 is ready: ₹3,100. Your tenant pays it.',
+            created_at: '2026-12-01T05:00:00Z',
+          },
+        ]}
+        onDismiss={onDismiss}
+      />,
+    );
+    expect(screen.getByText('Bill ready for A-101')).toBeOnTheScreen();
+    expect(screen.getByText(/Your tenant pays it/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('notice-dismiss-n1'));
+    expect(onDismiss).toHaveBeenCalledWith('n1');
   });
 });

@@ -1,8 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, ScrollView } from 'react-native';
-import { Text } from 'react-native-paper';
 
+import { AppMessage } from '@/components/AppMessage';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { OutlinedButton } from '@/components/OutlinedButton';
 import { useTopBar } from '@/components/TopBarContext';
@@ -35,12 +35,15 @@ export default function BlockScreen() {
   useTopBar({ title: 'Block', month: monthLabel(month) });
   const s = useStyles((t) => ({
     content: { padding: t.tokens.spacing.lg, gap: t.tokens.spacing.md },
-    error: { ...t.tokens.type.secondary, color: t.tokens.colors.bad },
   }));
 
   if (!access) {
     return (
-      <CenteredMessage title="No access" body="You don't have permission to see this block." />
+      <CenteredMessage
+        error
+        title="No access"
+        body="You don't have permission to see this block."
+      />
     );
   }
 
@@ -57,7 +60,7 @@ export default function BlockScreen() {
   const error = accounts.error ?? deliveries.error ?? expenses.error ?? contracts.error;
   let body;
   if (error) {
-    body = <CenteredMessage title="Couldn't load the block" body={userMessage(error)} />;
+    body = <CenteredMessage error title="Couldn't load the block" body={userMessage(error)} />;
   } else if (!accounts.data || !deliveries.data || !expenses.data || !contracts.data) {
     body = <CenteredMessage loading />;
   } else {
@@ -88,7 +91,7 @@ export default function BlockScreen() {
       >
         Maintenance Register
       </OutlinedButton>
-      {receiptError ? <Text style={s.error}>{receiptError}</Text> : null}
+      <AppMessage type="error" text={receiptError} onClose={() => setReceiptError(null)} />
       {body}
     </ScrollView>
   );

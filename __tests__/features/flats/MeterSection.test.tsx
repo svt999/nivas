@@ -21,7 +21,9 @@ describe('MeterSection', () => {
     await waitFor(() =>
       expect(onSave).toHaveBeenCalledWith({ meterDigits: '6', startingReading: '123456' }),
     );
-    expect(await screen.findByTestId('meter-message')).toHaveTextContent('Meter saved.');
+    expect(await screen.findByTestId('meter-message')).toHaveTextContent('Meter saved.', {
+      exact: false,
+    });
   });
 
   it('refuses a reading too large for the digits', async () => {
@@ -56,6 +58,7 @@ describe('MeterSection', () => {
     await fireEvent.press(screen.getByTestId('save-meter'));
     expect(await screen.findByTestId('meter-message')).toHaveTextContent(
       'This meter already has readings. Record a meter replacement instead.',
+      { exact: false },
     );
   });
 });

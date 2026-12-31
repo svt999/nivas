@@ -61,6 +61,21 @@ describe('prototype colour pairs keep their measured contrast', () => {
   });
 });
 
+describe('messages (feature 017, constitution XIV)', () => {
+  it.each(['light', 'dark'] as const)('icons and text are readable in the %s theme', (mode) => {
+    const c = palette[mode];
+    for (const [icon, background] of [
+      [c.ok, c.okBackground],
+      [c.warn, c.warnBackground],
+      [c.bad, c.badBackground],
+      [c.info, c.infoBackground],
+    ] as const) {
+      expect(contrastRatio(icon, background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(c.text, background)).toBeGreaterThanOrEqual(7);
+    }
+  });
+});
+
 describe('Paper themes carry the tokens', () => {
   it('maps the prototype colours into both themes', () => {
     expect(lightTheme.colors.primary).toBe(palette.light.primary);

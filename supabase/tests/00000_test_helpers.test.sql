@@ -224,6 +224,47 @@ begin
 end;
 $$;
 
+-- Feature 017: give a test user a profile name, as the app's Name card does.
+create or replace function tests.set_name(p_email text, p_name text)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update auth.users set raw_user_meta_data = jsonb_build_object('full_name', p_name)
+   where email = lower(p_email);
+$$;
+
+-- Feature 017: an active tenancy created directly (as superuser, bypassing RPC checks).
+create or replace function tests.make_tenancy(
+  p_flat_id uuid, p_name text default 'Tenant', p_email text default null,
+  p_payer text default 'tenant')
+returns uuid
+language sql
+security definer
+set search_path = ''
+as $$
+  insert into public.tenancies (apartment_id, block_id, flat_id, tenant_name, email, payer_setting, started_by)
+  select f.apartment_id, f.block_id, f.id, p_name, lower(p_email), p_payer, null
+    from public.flats f where f.id = p_flat_id
+  returning id;
+$$;
+
+-- Feature 017: the tenant of an active tenancy joins with this account.
+create or replace function tests.join_tenant(p_tenancy_id uuid, p_email text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.tenancies set user_id = tests.user_id(p_email) where id = p_tenancy_id;
+  insert into public.memberships (user_id, apartment_id, block_id, flat_id, role)
+  select t.user_id, t.apartment_id, t.block_id, t.flat_id, 'tenant'
+    from public.tenancies t where t.id = p_tenancy_id;
+end;
+$$;
+
 -- True when the statement raises any error (for refusals that may come from RLS or a raise).
 create or replace function tests.raises(p_sql text)
 returns boolean

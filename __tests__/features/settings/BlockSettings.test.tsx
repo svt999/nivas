@@ -73,6 +73,7 @@ describe('Block settings screen', () => {
     );
     expect(await screen.findByTestId('settings-message')).toHaveTextContent(
       'Fixed monthly maintenance now uses the apartment value.',
+      { exact: false },
     );
   });
 

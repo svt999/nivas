@@ -19,7 +19,7 @@ export default function PaymentHistoryScreen() {
 
   if (history.isPending) return <CenteredMessage loading />;
   if (history.isError) {
-    return <CenteredMessage title="Couldn't load" body={userMessage(history.error)} />;
+    return <CenteredMessage error title="Couldn't load" body={userMessage(history.error)} />;
   }
   return (
     <ScrollView contentContainerStyle={s.content}>

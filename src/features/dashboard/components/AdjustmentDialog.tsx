@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { Dialog, Portal } from 'react-native-paper';
 
 import { DialogButton } from '@/components/DialogButton';
-import { FormError } from '@/components/FormError';
+import { AppMessage } from '@/components/AppMessage';
 import { FormField } from '@/components/FormField';
 
 import { adjustmentSchema, type AdjustmentValues } from '../schemas';
@@ -61,7 +61,7 @@ export function AdjustmentDialog({
             hint="YYYY-MM, a closed month this fixes."
             maxLength={7}
           />
-          <FormError message={serverError} />
+          <AppMessage type="error" text={serverError} testID="server-error" />
         </Dialog.ScrollArea>
         <Dialog.Actions>
           <DialogButton onPress={onDismiss}>Cancel</DialogButton>

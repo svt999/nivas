@@ -13,7 +13,7 @@ import { StatusChip } from '@/components/StatusChip';
 import { useTopBar } from '@/components/TopBarContext';
 import { toIsoDate } from '@/lib/dates';
 import { userMessage } from '@/lib/errors';
-import { displayPerson } from '@/lib/names';
+import { PLATFORM_ADMIN } from '@/lib/names';
 import { useStyles } from '@/theme/useAppTheme';
 
 import { describeAction, describeChanges, formatAuditTime } from './auditFormat';
@@ -106,7 +106,7 @@ export function AuditScreen() {
       </DetailCard>
 
       {log.error ? (
-        <CenteredMessage title="Couldn't load the audit log" body={userMessage(log.error)} />
+        <CenteredMessage error title="Couldn't load the audit log" body={userMessage(log.error)} />
       ) : (
         <DetailCard title="Entries">
           {log.isPending ? (
@@ -144,7 +144,8 @@ function AuditEntryRow({ entry, changeStyle }: { entry: AuditEntry; changeStyle:
       meta={[
         formatAuditTime(entry.created_at),
         entry.apartment_name,
-        displayPerson(entry.actor_email),
+        // Only platform admins write to this log, and their personal names are never shown.
+        PLATFORM_ADMIN,
       ]
         .filter(Boolean)
         .join(' · ')}

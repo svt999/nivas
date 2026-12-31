@@ -3,6 +3,7 @@
  * HTML print. Only formats numbers the database already calculated; no money maths here.
  */
 import { categoryLabel } from '@/features/expenses/categories';
+import { partyText } from '@/features/payments/payer';
 import { billStatusLabel, paymentStatusLabel } from '@/features/payments/status';
 import { monthLabel } from '@/features/tankers/month';
 import { formatKl, formatLitres, formatPaise } from '@/lib/format';
@@ -27,6 +28,8 @@ export function statementTitle(st: Pick<Statement, 'flat_number' | 'month'>): st
 
 export function statementSections(st: Statement): StatementSection[] {
   const a = st.accounts;
+  // A tenant on a split bill gets the water part only.
+  const onlyPart = st.bill.fixed_maintenance_paise === null;
   const sections: StatementSection[] = [
     {
       title: 'Flat',
@@ -57,8 +60,19 @@ export function statementSections(st: Statement): StatementSection[] {
           value: `${formatLitres(st.bill.litres_used)} (${formatKl(st.bill.litres_used)})`,
         },
         { label: 'Water charge', value: rupeesText(st.bill.water_charge_paise) },
-        { label: 'Fixed maintenance', value: rupeesText(st.bill.fixed_maintenance_paise) },
-        { label: 'Total', value: rupeesText(st.bill.total_paise) },
+        ...(onlyPart
+          ? []
+          : [{ label: 'Fixed maintenance', value: rupeesText(st.bill.fixed_maintenance_paise) }]),
+        { label: onlyPart ? 'Your part (water)' : 'Total', value: rupeesText(st.bill.total_paise) },
+        ...(st.payer === 'split' && !onlyPart
+          ? [
+              { label: 'Your part (maintenance)', value: rupeesText(st.part_paise) },
+              { label: 'Your part due', value: rupeesText(st.part_due_paise) },
+            ]
+          : []),
+        ...(st.payer === 'tenant' || (st.payer === 'owner' && st.party === 'tenant')
+          ? [{ label: 'Payer', value: partyText(st.payer, st.payer_name) }]
+          : []),
         { label: 'Paid (verified)', value: rupeesText(st.verified_paise) },
         { label: 'Amount due', value: rupeesText(st.due_paise) },
         { label: 'Status', value: billStatusLabel(st.status, st.due_paise, false) },
@@ -70,7 +84,13 @@ export function statementSections(st: Statement): StatementSection[] {
         st.payments.length === 0
           ? [{ label: 'None', value: '' }]
           : st.payments.map((p) => ({
-              label: `${p.paid_on} · ${p.method === 'cash' ? 'Cash' : `UPI ${p.upi_ref ?? ''}`.trim()}`,
+              label: [
+                p.paid_on,
+                p.method === 'cash' ? 'Cash' : `UPI ${p.upi_ref ?? ''}`.trim(),
+                st.payer === 'owner' ? null : p.payer_name,
+              ]
+                .filter(Boolean)
+                .join(' · '),
               value: `${rupeesText(p.amount_paise)} · ${paymentStatusLabel(p.status)}${
                 p.reason ? ` (${p.reason})` : ''
               }`,

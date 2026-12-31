@@ -4,7 +4,7 @@ import { Dialog, Portal, Text } from 'react-native-paper';
 
 import { DetailCard } from '@/components/DetailCard';
 import { DialogButton } from '@/components/DialogButton';
-import { FormError } from '@/components/FormError';
+import { AppMessage } from '@/components/AppMessage';
 import { IconRow } from '@/components/IconRow';
 import { OutlinedButton } from '@/components/OutlinedButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -104,7 +104,11 @@ export function TransferScreen({ scope, scopeId }: { scope: TransferScope; scope
             </Text>
           )}
           {candidates.error ? (
-            <FormError message={userMessage(candidates.error)} testID="transfer-load-error" />
+            <AppMessage
+              type="error"
+              text={userMessage(candidates.error)}
+              testID="transfer-load-error"
+            />
           ) : candidates.isPending ? (
             <Text style={s.body}>Loading…</Text>
           ) : list.length === 0 ? (
@@ -124,12 +128,13 @@ export function TransferScreen({ scope, scopeId }: { scope: TransferScope; scope
               testID="transfer-candidate"
             />
           )}
-          <FormError message={error} testID="transfer-send-error" />
-          {sent ? (
-            <Text style={s.body} testID="transfer-sent">
-              Request sent.
-            </Text>
-          ) : null}
+          <AppMessage
+            type="error"
+            text={error}
+            onClose={() => setError(null)}
+            testID="transfer-send-error"
+          />
+          <AppMessage type="success" text={sent ? 'Request sent.' : null} testID="transfer-sent" />
           <PrimaryButton
             onPress={() =>
               choice ? setConfirming(true) : setError('Choose who should take over.')

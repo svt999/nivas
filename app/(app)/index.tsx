@@ -8,7 +8,7 @@ import { AdminHome } from '@/features/home/AdminHome';
 import { OwnerHome } from '@/features/home/OwnerHome';
 import { useIsPlatformAdmin } from '@/features/platform/api';
 import { PlatformHome } from '@/features/platform/PlatformHome';
-import { viewChoices } from '@/features/scope/api';
+import { ownFlatIds, viewChoices } from '@/features/scope/api';
 import { useScope } from '@/features/scope/ScopeProvider';
 import { SecretaryHome } from '@/features/secretary/SecretaryHome';
 import { useStyles } from '@/theme/useAppTheme';
@@ -27,7 +27,7 @@ export default function Home() {
   if (loading) return <CenteredMessage loading />;
   if (error) {
     return (
-      <CenteredMessage title="Couldn't load your blocks" body={userMessage(error)}>
+      <CenteredMessage error title="Couldn't load your blocks" body={userMessage(error)}>
         <BigButton onPress={() => void refresh()}>Try again</BigButton>
       </CenteredMessage>
     );
@@ -58,7 +58,11 @@ export default function Home() {
       secretary={current.secretary}
     />
   ) : (
-    <OwnerHome blockId={current.blockId} flatId={current.ownedFlatIds[0]} />
+    <OwnerHome
+      blockId={current.blockId}
+      flatId={ownFlatIds(current)[0]}
+      isTenant={current.ownedFlatIds.length === 0 && current.rentedFlatIds.length > 0}
+    />
   );
   if (!canSwitch || !base) return home;
   // Feature 013 US1 / 014 US3: admins and secretaries who own a flat here switch views.

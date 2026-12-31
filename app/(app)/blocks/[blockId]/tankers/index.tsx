@@ -38,6 +38,7 @@ export default function TankerMonthScreen() {
   if (!access) {
     return (
       <CenteredMessage
+        error
         title="No access"
         body="You don't have permission to see this block's tanker deliveries."
       />
@@ -48,7 +49,7 @@ export default function TankerMonthScreen() {
   let body;
   if (error) {
     body = (
-      <CenteredMessage title="Couldn't load deliveries" body={userMessage(error)}>
+      <CenteredMessage error title="Couldn't load deliveries" body={userMessage(error)}>
         <OutlinedButton
           onPress={() => {
             void deliveries.refetch();

@@ -21,6 +21,8 @@ export type RegisterRow = {
   /** Only filled when the caller may see it (own flat, or admin / payments secretary). */
   status: string | null;
   due_paise: number | null;
+  /** Feature 017: the tenant in the last billed month, for a rented flat. */
+  tenant_name: string | null;
 };
 
 export async function fetchRegister(blockId: string, p: RegisterPeriod): Promise<RegisterRow[]> {

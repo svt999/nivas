@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import type { MonthSummary } from '@/features/dashboard/api';
+import type { BillPayer, PayerParty } from '@/features/payments/api';
 import type { BillStatus, PaymentStatus } from '@/features/payments/status';
 import { throwIfError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
@@ -32,6 +33,9 @@ export type PaymentHistoryRow = {
   upi_ref: string | null;
   status: PaymentStatus;
   reason: string | null;
+  party: PayerParty;
+  /** The payer's name when the payment was made. */
+  payer_name: string | null;
 };
 
 export type StatementPayment = Omit<PaymentHistoryRow, 'flat_number' | 'billing_month'>;
@@ -46,9 +50,16 @@ export type Statement = {
     previous_reading: number | null;
     current_reading: number | null;
     water_charge_paise: number;
-    fixed_maintenance_paise: number;
+    /** Null for a tenant on a split bill. */
+    fixed_maintenance_paise: number | null;
     total_paise: number;
   };
+  /** Feature 017: the caller's side, who pays, and the caller's own part (null when they don't pay). */
+  party: PayerParty;
+  payer: BillPayer;
+  payer_name: string | null;
+  part_paise: number | null;
+  part_due_paise: number | null;
   payments: StatementPayment[];
   verified_paise: number;
   due_paise: number;

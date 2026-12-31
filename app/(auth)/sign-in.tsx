@@ -7,8 +7,9 @@ import { Text } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
-import { FormError } from '@/components/FormError';
+import { AppMessage } from '@/components/AppMessage';
 import { FormField } from '@/components/FormField';
+import { useFormSubmit } from '@/components/MessageProvider';
 import { OutlinedButton } from '@/components/OutlinedButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
@@ -29,10 +30,16 @@ function redirectUrl(): string {
 }
 
 export default function SignInScreen() {
-  const { control, handleSubmit, formState, getValues } = useForm<Form>({
+  const {
+    control,
+    handleSubmit: submitForm,
+    formState,
+    getValues,
+  } = useForm<Form>({
     resolver: zodResolver(schema),
     defaultValues: { email: '', password: '', code: '' },
   });
+  const handleSubmit = useFormSubmit(submitForm);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const s = useStyles((t) => ({
@@ -158,7 +165,12 @@ export default function SignInScreen() {
               {/* Google sign-in button parked until SSO is configured. */}
             </>
           )}
-          <FormError message={error} testID="sign-in-error" />
+          <AppMessage
+            type="error"
+            text={error}
+            onClose={() => setError(null)}
+            testID="sign-in-error"
+          />
         </ScrollView>
       </ScreenContainer>
     </SafeAreaView>

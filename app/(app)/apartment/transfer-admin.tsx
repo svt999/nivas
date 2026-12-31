@@ -7,7 +7,7 @@ export default function ApartmentTransferRoute() {
   const { base, loading } = useScope();
   if (loading) return <CenteredMessage loading />;
   if (!base?.isApartmentAdmin) {
-    return <CenteredMessage title="Only the apartment admin can open this." />;
+    return <CenteredMessage error title="Only the apartment admin can open this." />;
   }
   return <TransferScreen scope="apartment" scopeId={base.apartmentId} />;
 }

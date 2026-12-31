@@ -39,7 +39,9 @@ export function ApartmentsScreen() {
   }));
 
   if (list.error) {
-    return <CenteredMessage title="Couldn't load apartments" body={userMessage(list.error)} />;
+    return (
+      <CenteredMessage error title="Couldn't load apartments" body={userMessage(list.error)} />
+    );
   }
   const rows = list.data ?? [];
 
@@ -73,7 +75,7 @@ export function ApartmentsScreen() {
                 <>
                   <StatusChip tone="info" label={a.plan === 'paid' ? 'Paid plan' : 'Free plan'} />
                   <StatusChip
-                    tone={a.status === 'active' ? 'ok' : 'bad'}
+                    tone={a.status === 'active' ? 'ok' : 'neutral'}
                     label={a.status === 'active' ? 'Active' : 'Suspended'}
                   />
                 </>

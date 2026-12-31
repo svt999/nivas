@@ -5,13 +5,14 @@ import { Text } from 'react-native-paper';
 
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { DetailCard } from '@/components/DetailCard';
-import { FormError } from '@/components/FormError';
+import { AppMessage } from '@/components/AppMessage';
 import { IconRow } from '@/components/IconRow';
 import { OutlinedButton } from '@/components/OutlinedButton';
 import { StatusChip } from '@/components/StatusChip';
 import { useTopBar } from '@/components/TopBarContext';
 import { shortDate, todayString } from '@/features/amc/term';
 import {
+  useChangeBillPayer,
   usePaymentOverview,
   useRecordCash,
   useRejectPayment,
@@ -21,8 +22,10 @@ import {
   type OverviewRow,
 } from '@/features/payments/api';
 import { CashDialog } from '@/features/payments/components/CashDialog';
+import { ChangePayerDialog } from '@/features/payments/components/ChangePayerDialog';
 import { ReasonDialog } from '@/features/payments/components/ReasonDialog';
 import { WaitingPaymentItem } from '@/features/payments/components/WaitingPaymentItem';
+import { canChangePayer, cashParties, partyText } from '@/features/payments/payer';
 import { billStatusLabel, billStatusTone } from '@/features/payments/status';
 import { canDo } from '@/features/scope/api';
 import { useBlockAccess } from '@/features/scope/ScopeProvider';
@@ -50,8 +53,10 @@ export default function PaymentsScreen() {
   const reject = useRejectPayment(blockId);
   const undo = useUndoVerification(blockId);
   const cash = useRecordCash(blockId);
+  const changePayer = useChangeBillPayer(blockId);
   const [reasonFor, setReasonFor] = useState<ReasonTarget>(null);
   const [cashFor, setCashFor] = useState<OverviewRow | null>(null);
+  const [payerFor, setPayerFor] = useState<OverviewRow | null>(null);
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   useTopBar({ title: 'Payments', month: monthLabel(month) });
@@ -63,22 +68,26 @@ export default function PaymentsScreen() {
   }));
 
   if (!canDo(access, 'payments')) {
-    return <CenteredMessage title="No access" body="Only block admins can verify payments." />;
+    return (
+      <CenteredMessage error title="No access" body="Only block admins can verify payments." />
+    );
   }
 
   const closeDialogs = () => {
     setReasonFor(null);
     setCashFor(null);
+    setPayerFor(null);
     setDialogError(null);
   };
 
   const today = todayString();
+  const cashSplit = cashFor?.payer === 'split' ? cashParties(cashFor) : undefined;
   const verifiedOf = (row: OverviewRow) => row.payments.filter((p) => p.status === 'verified');
 
   return (
     <ScrollView contentContainerStyle={s.content}>
       <Text style={s.heading}>Waiting for verification</Text>
-      <FormError message={listError} testID="list-error" />
+      <AppMessage type="error" text={listError} testID="list-error" />
       {waiting.isPending ? (
         <Text style={s.empty}>Loading…</Text>
       ) : waiting.data && waiting.data.length > 0 ? (
@@ -113,6 +122,9 @@ export default function PaymentsScreen() {
                 icon="home"
                 label={row.flat_number}
                 meta={[
+                  row.parties.length === 1
+                    ? `Payer: ${partyText(row.parties[0]!.party, row.parties[0]!.name)}`
+                    : 'Split bill',
                   `Paid ${formatPaise(row.verified_paise)} of ${formatPaise(row.total_paise)}`,
                   ...verifiedOf(row)
                     .map((p) => nameOf(p.reviewed_by))
@@ -126,14 +138,40 @@ export default function PaymentsScreen() {
                   />
                 }
               />
+              {row.payer === 'split'
+                ? row.parties.map((p) => (
+                    <IconRow
+                      key={p.party}
+                      icon={p.party === 'tenant' ? 'water' : 'home-city'}
+                      label={partyText(p.party, p.name)}
+                      meta={`${p.party === 'tenant' ? 'Water' : 'Maintenance'} · ${formatPaise(p.amount_paise)}`}
+                      chip={
+                        <StatusChip
+                          label={billStatusLabel(p.status, p.due_paise)}
+                          tone={billStatusTone(p.status)}
+                        />
+                      }
+                      testID={`part-${row.flat_number}-${p.party}`}
+                    />
+                  ))
+                : null}
               <View style={s.actions}>
-                {row.status !== 'paid' && row.status !== 'waiting' ? (
+                {cashParties(row).length > 0 ? (
                   <OutlinedButton
                     icon="cash"
                     onPress={() => setCashFor(row)}
                     testID={`cash-${row.flat_number}`}
                   >
                     Record cash
+                  </OutlinedButton>
+                ) : null}
+                {access?.isAdmin && canChangePayer(row) ? (
+                  <OutlinedButton
+                    icon="account-switch"
+                    onPress={() => setPayerFor(row)}
+                    testID={`payer-${row.flat_number}`}
+                  >
+                    Change payer
                   </OutlinedButton>
                 ) : null}
                 {verifiedOf(row).map((p) => (
@@ -175,19 +213,38 @@ export default function PaymentsScreen() {
           }
         }}
       />
+      <ChangePayerDialog
+        row={payerFor}
+        busy={changePayer.isPending}
+        serverError={dialogError}
+        onDismiss={closeDialogs}
+        onConfirm={(payer) => {
+          if (!payerFor) return;
+          setDialogError(null);
+          changePayer.mutate(
+            { billId: payerFor.bill_id, payer },
+            { onSuccess: closeDialogs, onError: (e) => setDialogError(userMessage(e)) },
+          );
+        }}
+      />
       <CashDialog
         visible={!!cashFor}
         flatNumber={cashFor?.flat_number ?? ''}
         dueRupees={cashFor ? paiseToRupeeInput(cashFor.due_paise) : ''}
         today={today}
+        parties={cashSplit?.map((p) => ({
+          party: p.party,
+          label: `${partyText(p.party, p.name)} · ${formatPaise(p.due_paise)} due`,
+          dueRupees: paiseToRupeeInput(p.due_paise),
+        }))}
         submitting={cash.isPending}
         serverError={dialogError}
         onDismiss={closeDialogs}
-        onConfirm={async (values) => {
+        onConfirm={async (values, party) => {
           if (!cashFor) return;
           setDialogError(null);
           try {
-            await cash.mutateAsync({ billId: cashFor.bill_id, values });
+            await cash.mutateAsync({ billId: cashFor.bill_id, values, party });
             closeDialogs();
           } catch (e) {
             setDialogError(userMessage(e));

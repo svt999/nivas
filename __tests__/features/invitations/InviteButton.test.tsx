@@ -23,6 +23,7 @@ describe('InviteButton', () => {
     expect(screen.getByTestId('invite-button')).toBeDisabled();
     expect(screen.getByTestId('invite-hint')).toHaveTextContent(
       "Add the owner's email address to send an invitation.",
+      { exact: false },
     );
   });
 
@@ -60,6 +61,7 @@ describe('InviteButton', () => {
     expect(mockMutateAsync).toHaveBeenCalledWith('f1');
     expect(await screen.findByTestId('invite-message')).toHaveTextContent(
       'Invitation sent to ravi@example.com. It lasts 7 days.',
+      { exact: false },
     );
   });
 
@@ -71,6 +73,7 @@ describe('InviteButton', () => {
     await fireEvent.press(screen.getByTestId('invite-button'));
     expect(await screen.findByTestId('invite-message')).toHaveTextContent(
       'An invitation was just sent. Please wait a minute before sending it again.',
+      { exact: false },
     );
   });
 });

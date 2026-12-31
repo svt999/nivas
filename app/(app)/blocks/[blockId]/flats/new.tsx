@@ -29,7 +29,7 @@ export default function NewFlatScreen() {
   }));
 
   if (!access?.isAdmin) {
-    return <CenteredMessage title="No access" body="Only block admins can add flats." />;
+    return <CenteredMessage error title="No access" body="Only block admins can add flats." />;
   }
 
   const onSubmit = async (values: FlatFormValues, action: FlatFormAction) => {

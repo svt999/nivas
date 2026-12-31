@@ -43,6 +43,8 @@ const adminOwner: ScopeOption = {
   secretary: null,
   ownedFlatIds: ['f1', 'f2'],
   ownedFlatNumbers: ['A-1', 'A-2'],
+  rentedFlatIds: [],
+  rentedFlatNumbers: [],
 };
 
 describe('owner/admin view', () => {

@@ -3,6 +3,7 @@ begin;
 select * from no_plan();
 
 select tests.setup_fixture();
+select tests.set_name('ba.a@test.local', 'Asha Admin');
 
 create temp table ctx as
   select tests.block_id('Apartment X', 'A') as a, tests.block_id('Apartment X', 'B') as b,
@@ -81,7 +82,7 @@ select tests.authenticate_as('ba.a@test.local');
 select results_eq(
   $$ select actor_email, old_values ->> 'upi_id', new_values ->> 'upi_id'
        from public.payment_details_history((select a from ctx)) limit 1 $$,
-  $$ values ('ba.a@test.local', 'assoc.a@sbi', 'new.a@sbi') $$,
+  $$ values ('Asha Admin', 'assoc.a@sbi', 'new.a@sbi') $$,
   'history shows actor and old/new UPI ID');
 select ok((select bool_and(not (new_values ? 'changed_at')) from public.payment_details_history((select a from ctx))),
   'bookkeeping columns hidden in history');

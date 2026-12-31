@@ -58,6 +58,7 @@ describe('FlatForm', () => {
     );
     expect(screen.getByTestId('server-error')).toHaveTextContent(
       'Flat A-101 already exists in this block.',
+      { exact: false },
     );
   });
 });

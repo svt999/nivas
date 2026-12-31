@@ -24,7 +24,8 @@ export type DirectoryApartment = {
 
 export type UserRole = {
   membership_id: string;
-  role: PlatformRole;
+  /** Tenants and secretaries are listed, but added in the apartment, not here. */
+  role: PlatformRole | 'tenant' | 'secretary';
   block_id: string | null;
   block_name: string | null;
   flat_id: string | null;

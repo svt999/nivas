@@ -48,6 +48,7 @@ describe('BlockAdminAction', () => {
     await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(1));
     expect(await screen.findByTestId('block-admin-message')).toHaveTextContent(
       'Sita is now the block admin of block A.',
+      { exact: false },
     );
   });
 
@@ -66,6 +67,7 @@ describe('BlockAdminAction', () => {
     await fireEvent.press(screen.getByTestId('confirm-block-admin'));
     expect(await screen.findByTestId('block-admin-message')).toHaveTextContent(
       'Only an owner of this block who has joined the app can become block admin.',
+      { exact: false },
     );
   });
 });

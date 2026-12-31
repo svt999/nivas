@@ -30,6 +30,7 @@ export default function AmcListScreen() {
   if (!access) {
     return (
       <CenteredMessage
+        error
         title="No access"
         body="You don't have permission to see this block's contracts."
       />
@@ -37,7 +38,7 @@ export default function AmcListScreen() {
   }
   if (contracts.error) {
     return (
-      <CenteredMessage title="Couldn't load contracts" body={userMessage(contracts.error)}>
+      <CenteredMessage error title="Couldn't load contracts" body={userMessage(contracts.error)}>
         <OutlinedButton onPress={() => void contracts.refetch()}>Try again</OutlinedButton>
       </CenteredMessage>
     );

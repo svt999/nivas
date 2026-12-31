@@ -5,8 +5,9 @@ import { View } from 'react-native';
 import { Text } from 'react-native-paper';
 
 import { BigButton } from '@/components/BigButton';
-import { FormError } from '@/components/FormError';
+import { AppMessage } from '@/components/AppMessage';
 import { FormField } from '@/components/FormField';
+import { useFormSubmit } from '@/components/MessageProvider';
 import { useStyles } from '@/theme/useAppTheme';
 
 import { flatFormSchema, type FlatFormValues } from '../schemas';
@@ -27,7 +28,12 @@ export function FlatForm({ defaultDigits, onSubmit, submitting, serverError, all
   const styles = useStyles((t) => ({
     section: { marginTop: t.tokens.spacing.md, marginBottom: t.tokens.spacing.sm },
   }));
-  const { control, handleSubmit, setValue, getFieldState } = useForm<FlatFormValues>({
+  const {
+    control,
+    handleSubmit: submitForm,
+    setValue,
+    getFieldState,
+  } = useForm<FlatFormValues>({
     resolver: zodResolver(flatFormSchema),
     defaultValues: {
       flatNumber: '',
@@ -38,6 +44,7 @@ export function FlatForm({ defaultDigits, onSubmit, submitting, serverError, all
       startingReading: '',
     },
   });
+  const handleSubmit = useFormSubmit(submitForm);
 
   // Block default may load after the form mounts; only fill it if the admin hasn't typed one.
   useEffect(() => {
@@ -103,7 +110,7 @@ export function FlatForm({ defaultDigits, onSubmit, submitting, serverError, all
         maxLength={8}
       />
 
-      <FormError message={serverError} />
+      <AppMessage type="error" text={serverError} testID="server-error" />
 
       {allowInvite ? (
         <BigButton

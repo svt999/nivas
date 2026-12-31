@@ -14,6 +14,7 @@ export const row = (over: Partial<RegisterRow>): RegisterRow => ({
   meter_replaced: false,
   status: null,
   due_paise: null,
+  tenant_name: null,
   ...over,
 });
 
@@ -37,3 +38,6 @@ export const meta = {
   period: { from: '2026-11-01', to: '2026-11-01' },
   generatedOn: new Date('2026-12-30T06:00:00Z'),
 };
+
+/** A rented flat: the tenant's name replaces the owner's. */
+export const rentedRow = row({ flat_id: 'f3', flat_number: 'A-3', tenant_name: 'Meena Rao' });

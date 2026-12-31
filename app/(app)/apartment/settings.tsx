@@ -1,9 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { ScrollView } from 'react-native';
-import { HelperText, Text } from 'react-native-paper';
 
+import { ScrollView } from 'react-native';
+import { Text } from 'react-native-paper';
+
+import { AppMessage } from '@/components/AppMessage';
+import { useFormSubmit } from '@/components/MessageProvider';
 import { useRouter } from 'expo-router';
 
 import { BigButton } from '@/components/BigButton';
@@ -35,13 +38,18 @@ export default function ApartmentSettingsScreen() {
   const styles = useStyles((t) => ({
     container: { padding: t.tokens.spacing.lg, gap: t.tokens.spacing.md },
     intro: { ...t.tokens.type.bodyLarge, color: t.tokens.colors.text },
-    message: { ...t.tokens.type.body },
   }));
 
-  const { control, handleSubmit, reset, formState } = useForm<SettingsFormValues>({
+  const {
+    control,
+    handleSubmit: submitForm,
+    reset,
+    formState,
+  } = useForm<SettingsFormValues>({
     resolver: zodResolver(apartmentSettingsSchema),
     defaultValues: toFormValues(null),
   });
+  const handleSubmit = useFormSubmit(submitForm);
   const tankerRate = useWatch({ control, name: 'tankerRate' });
 
   useEffect(() => {
@@ -52,6 +60,7 @@ export default function ApartmentSettingsScreen() {
   if (!current?.isApartmentAdmin) {
     return (
       <CenteredMessage
+        error
         title="No access"
         body="Only the apartment admin can change apartment settings."
       />
@@ -59,7 +68,9 @@ export default function ApartmentSettingsScreen() {
   }
   if (settings.isPending) return <CenteredMessage loading />;
   if (settings.error || !settings.data) {
-    return <CenteredMessage title="Couldn't load settings" body={userMessage(settings.error)} />;
+    return (
+      <CenteredMessage error title="Couldn't load settings" body={userMessage(settings.error)} />
+    );
   }
 
   const onSave = handleSubmit(async (values) => {
@@ -103,16 +114,11 @@ export default function ApartmentSettingsScreen() {
       >
         Save settings
       </BigButton>
-      {message ? (
-        <HelperText
-          type={message.error ? 'error' : 'info'}
-          visible
-          style={styles.message}
-          testID="settings-message"
-        >
-          {message.text}
-        </HelperText>
-      ) : null}
+      <AppMessage
+        type={message?.error ? 'error' : 'success'}
+        text={message?.text}
+        testID="settings-message"
+      />
 
       <TransferLink onPress={() => router.push('/apartment/transfer-admin' as never)} />
       <AuditHistory tables={['apartment_settings']} rowId={current.apartmentId} />

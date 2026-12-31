@@ -10,7 +10,11 @@ export default function RegisterRoute() {
   const access = useBlockAccess(blockId);
   if (!access) {
     return (
-      <CenteredMessage title="No access" body="You don't have permission to see this block." />
+      <CenteredMessage
+        error
+        title="No access"
+        body="You don't have permission to see this block."
+      />
     );
   }
   return <RegisterScreen scope={access} />;

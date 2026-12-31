@@ -3,6 +3,8 @@ import { Keyboard } from 'react-native';
 
 import { AppTopBar } from '@/components/AppTopBar';
 import { BottomNav } from '@/components/BottomNav';
+import { describeScope } from '@/components/ScopeSwitcher';
+import { buildScopeOptions } from '@/features/scope/api';
 import { activeTab, tabsFor, tilesFor } from '@/components/navigation';
 
 import { renderWithProviders } from '../testUtils';
@@ -169,5 +171,35 @@ describe('AppTopBar', () => {
     await renderWithProviders(<AppTopBar title="X" />);
     expect(screen.queryByLabelText('Back')).toBeNull();
     expect(screen.queryByLabelText('Switch block or flat')).toBeNull();
+  });
+});
+
+describe('a tenant (feature 017)', () => {
+  const membership = (role: 'tenant' | 'owner', flat: string) => ({
+    id: `m-${flat}`,
+    role,
+    apartment_id: 'a1',
+    block_id: 'b1',
+    flat_id: flat,
+    apartments: { name: 'Green Park', plan: 'free' as const },
+    blocks: { name: 'A' },
+    flats: { flat_number: flat },
+  });
+
+  it('gets the owner tabs and tiles, and is described as a tenant', () => {
+    const [option] = buildScopeOptions([membership('tenant', 'A-101')], []);
+    expect(option?.isAdmin).toBe(false);
+    expect(describeScope(option!)).toBe('Tenant of A-101');
+    const role = option!.isAdmin ? 'admin' : 'owner';
+    expect(tabsFor(role).map((t) => t.label)).toEqual(['Home', 'Bills', 'Block', 'Profile']);
+    expect(tilesFor(role).map((t) => t.label)).toEqual(['Pay', 'Bills', 'Water', 'Expenses']);
+  });
+
+  it('is described with both roles when they also own a flat in the block', () => {
+    const [option] = buildScopeOptions(
+      [membership('owner', 'A-102'), membership('tenant', 'A-101')],
+      [],
+    );
+    expect(describeScope(option!)).toBe('Owner of A-102 · tenant of A-101');
   });
 });

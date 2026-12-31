@@ -66,13 +66,15 @@ describe('MonthDashboard', () => {
           closing_paise: null,
           is_closed: true,
           closed_at: '2026-12-02T10:00:00Z',
-          closed_by_email: 'admin@example.com',
+          closed_by_email: 'Asha Rao',
         })}
       />,
     );
     expect(screen.getByTestId('avg-rate')).toHaveTextContent('–');
     expect(screen.getByTestId('closing-balance')).toHaveTextContent('Not set');
-    expect(screen.getByTestId('month-status')).toHaveTextContent('Closed on 2026-12-02 by Admin');
+    expect(screen.getByTestId('month-status')).toHaveTextContent(
+      'Closed on 2026-12-02 by Asha Rao',
+    );
   });
 });
 
@@ -116,6 +118,7 @@ describe('CloseMonthDialog', () => {
     );
     expect(screen.getByTestId('close-blocker')).toHaveTextContent(
       'Close the previous month first.',
+      { exact: false },
     );
     await fireEvent.press(screen.getByTestId('confirm-close'));
     expect(onConfirm).not.toHaveBeenCalled();

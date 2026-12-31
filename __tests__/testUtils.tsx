@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import { PaperProvider } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { MessageProvider } from '@/components/MessageProvider';
 import { lightTheme } from '@/theme';
 
 const metrics = {
@@ -28,7 +29,9 @@ export function renderWithProviders(ui: ReactElement) {
   return render(
     <SafeAreaProvider initialMetrics={metrics}>
       <QueryClientProvider client={client}>
-        <PaperProvider theme={lightTheme}>{ui}</PaperProvider>
+        <PaperProvider theme={lightTheme}>
+          <MessageProvider>{ui}</MessageProvider>
+        </PaperProvider>
       </QueryClientProvider>
     </SafeAreaProvider>,
   );

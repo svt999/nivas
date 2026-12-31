@@ -18,9 +18,10 @@ describe('nameFromEmail', () => {
 });
 
 describe('displayPerson', () => {
-  it('keeps real names, converts emails and uses the fallback', () => {
+  it("shows the database's name as it is, never an email, and uses the fallback", () => {
     expect(displayPerson('Asha Rao')).toBe('Asha Rao');
-    expect(displayPerson('asha.rao@x.in')).toBe('Asha Rao');
+    expect(displayPerson('Platform Admin')).toBe('Platform Admin');
+    expect(displayPerson('asha.rao@x.in')).toBe('Name not available');
     expect(displayPerson(null, 'System')).toBe('System');
     expect(displayPerson('  ', 'Unknown')).toBe('Unknown');
   });

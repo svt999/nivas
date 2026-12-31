@@ -29,12 +29,11 @@ export function billStatusTone(status: BillStatus): ChipTone {
   switch (status) {
     case 'paid':
       return 'ok';
-    case 'waiting':
-      return 'info';
-    case 'partly_paid':
-      return 'warn';
-    default:
+    case 'rejected':
       return 'bad';
+    // Unpaid, partly paid and waiting are pending: orange. Red is for rejected only.
+    default:
+      return 'warn';
   }
 }
 
@@ -43,5 +42,5 @@ export function paymentStatusLabel(status: PaymentStatus): string {
 }
 
 export function paymentStatusTone(status: PaymentStatus): ChipTone {
-  return status === 'verified' ? 'ok' : status === 'waiting' ? 'info' : 'bad';
+  return status === 'verified' ? 'ok' : status === 'waiting' ? 'warn' : 'bad';
 }

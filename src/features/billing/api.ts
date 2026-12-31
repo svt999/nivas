@@ -56,7 +56,8 @@ export type OwnBill = {
   previous_reading: number;
   current_reading: number;
   litres_used: number;
-  fixed_maintenance_paise: number;
+  /** Null for a tenant on a split bill; their total is then the water part only. */
+  fixed_maintenance_paise: number | null;
   water_charge_paise: number;
   total_paise: number;
 };
@@ -119,7 +120,7 @@ export function useSaveReading(blockId: string, month: string) {
   });
 }
 
-/** Stored bills for the month (admins: all flats; RLS limits owners to their own). */
+/** Stored bills for the month, for people who may see the whole block. */
 export function useBills(blockId: string | undefined, month: string, enabled = true) {
   return useQuery({
     queryKey: billingKeys.bills(blockId ?? '', month),
@@ -137,6 +138,7 @@ export function useBills(blockId: string | undefined, month: string, enabled = t
   });
 }
 
+/** The caller's own bills for the month, as an owner or a tenant. */
 export function useOwnBills(month: string, enabled = true) {
   return useQuery({
     queryKey: billingKeys.own(month),

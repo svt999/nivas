@@ -100,6 +100,7 @@ describe('DeliveryForm', () => {
     );
     expect(screen.getByTestId('server-error')).toHaveTextContent(
       "This month is closed and can't be changed.",
+      { exact: false },
     );
   });
 });

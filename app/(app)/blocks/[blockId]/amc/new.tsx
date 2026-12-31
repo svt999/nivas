@@ -26,7 +26,7 @@ export default function NewAmcScreen() {
   }));
 
   if (!access?.isAdmin) {
-    return <CenteredMessage title="No access" body="Only block admins can add contracts." />;
+    return <CenteredMessage error title="No access" body="Only block admins can add contracts." />;
   }
 
   return (

@@ -1,8 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
-import { Text } from 'react-native-paper';
 
+import { AppMessage } from '@/components/AppMessage';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { DetailCard } from '@/components/DetailCard';
 import { IconRow } from '@/components/IconRow';
@@ -61,14 +61,13 @@ export default function PaymentDetailsScreen() {
   useTopBar({ title: 'Payment details' });
   const s = useStyles((t) => ({
     content: { padding: t.tokens.spacing.lg, gap: t.tokens.spacing.md },
-    ok: { ...t.tokens.type.body, color: t.tokens.colors.ok },
   }));
 
   if (!access)
-    return <CenteredMessage title="No access" body="You are not a member of this block." />;
+    return <CenteredMessage error title="No access" body="You are not a member of this block." />;
   if (details.isPending) return <CenteredMessage loading />;
   if (details.isError)
-    return <CenteredMessage title="Couldn't load" body={userMessage(details.error)} />;
+    return <CenteredMessage error title="Couldn't load" body={userMessage(details.error)} />;
 
   if (!access.isAdmin) {
     return details.data ? (
@@ -115,11 +114,11 @@ export default function PaymentDetailsScreen() {
             }
           }}
         />
-        {saved ? (
-          <Text style={s.ok} testID="details-saved">
-            Saved. Owners will see a notice that the details changed.
-          </Text>
-        ) : null}
+        <AppMessage
+          type="success"
+          text={saved ? 'Saved. Owners will see a notice that the details changed.' : null}
+          testID="details-saved"
+        />
       </DetailCard>
       {history.data && history.data.length > 0 ? (
         <DetailCard title="Change history">

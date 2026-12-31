@@ -19,7 +19,7 @@ import { useStyles } from '@/theme/useAppTheme';
 export default function ProfileScreen() {
   const router = useRouter();
   const { email, name: savedName, signOut } = useAuth();
-  const { current, options, setBlock } = useScope();
+  const { current, base, options, setBlock } = useScope();
   const ownerName = useOwnerName(current && !current.isAdmin ? current.ownedFlatIds[0] : undefined);
   useTopBar({ title: 'Profile' });
   const s = useStyles((t) => ({
@@ -51,6 +51,20 @@ export default function ProfileScreen() {
                 router.replace('/');
               }}
               testID={`profile-scope-${o.blockId}`}
+            />
+          ))}
+        </DetailCard>
+      ) : null}
+      {base && base.ownedFlatIds.length > 0 ? (
+        <DetailCard title="Rent out your flat">
+          {base.ownedFlatIds.map((flatId, i) => (
+            <IconRow
+              key={flatId}
+              icon="home-account"
+              label={`Tenant of ${base.ownedFlatNumbers[i] ?? 'your flat'}`}
+              meta="Add a tenant and choose who pays"
+              onPress={() => router.push(`/blocks/${base.blockId}/tenant/${flatId}`)}
+              testID={`profile-tenant-${flatId}`}
             />
           ))}
         </DetailCard>

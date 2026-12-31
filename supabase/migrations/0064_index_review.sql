@@ -14,7 +14,7 @@ create index if not exists audit_log_block_table_idx
 create index if not exists payments_flat_idx
   on public.payments (flat_id, created_at desc);
 
--- Foreign keys without a leading index (checked on parent deletes and joins).
+-- Foreign key without a leading index (checked on parent deletes and joins).
 create index if not exists bills_reading_idx on public.bills (reading_id);
 
 -- Daily settle steps only look at rows still open.

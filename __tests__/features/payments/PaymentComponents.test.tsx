@@ -1,13 +1,20 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
-import type { BillPayment, PaymentDetails, WaitingPayment } from '@/features/payments/api';
+import type {
+  BillPayment,
+  OverviewRow,
+  PaymentDetails,
+  WaitingPayment,
+} from '@/features/payments/api';
 import { BillPaymentCard, NO_UPI_APP } from '@/features/payments/components/BillPaymentCard';
 import { CashDialog } from '@/features/payments/components/CashDialog';
+import { ChangePayerDialog } from '@/features/payments/components/ChangePayerDialog';
 import { PaymentDetailsCard } from '@/features/payments/components/PaymentDetailsCard';
 import { PaymentDetailsForm } from '@/features/payments/components/PaymentDetailsForm';
 import { ReasonDialog } from '@/features/payments/components/ReasonDialog';
 import { ReportPaymentForm } from '@/features/payments/components/ReportPaymentForm';
 import { WaitingPaymentItem } from '@/features/payments/components/WaitingPaymentItem';
+import { canChangePayer, cashParties } from '@/features/payments/payer';
 
 import { pickDate, renderWithProviders } from '../../testUtils';
 
@@ -43,6 +50,11 @@ const bill = (over: Partial<BillPayment> = {}): BillPayment => ({
   latest_reason: null,
   paid_by_cash: false,
   payments: [],
+  bill_total_paise: 310000,
+  payer: 'owner',
+  party: 'owner',
+  can_pay: true,
+  payer_name: 'Asha',
   ...over,
 });
 
@@ -103,6 +115,174 @@ describe('BillPaymentCard', () => {
       'Rejected: Not in bank statement',
     );
     expect(screen.getByTestId('pay-upi')).toBeOnTheScreen();
+  });
+});
+
+describe('BillPaymentCard: who pays (feature 017)', () => {
+  const show = (over: Partial<BillPayment>) =>
+    renderWithProviders(
+      <BillPaymentCard bill={bill(over)} details={details} onReport={jest.fn()} />,
+    );
+
+  it('lets a paying tenant pay the whole bill', async () => {
+    await show({ payer: 'tenant', party: 'tenant', payer_name: 'Ravi' });
+    expect(screen.getByTestId('summary-amount')).toHaveTextContent('₹3,100');
+    expect(screen.getByTestId('pay-upi')).toBeOnTheScreen();
+    expect(screen.queryByTestId('paid-by')).toBeNull();
+  });
+
+  it('shows the owner a tenant-paid bill read-only', async () => {
+    await show({ payer: 'tenant', payer_name: 'Ravi', can_pay: false });
+    expect(screen.getByTestId('paid-by')).toHaveTextContent('Paid by tenant: Ravi');
+    expect(screen.queryByTestId('pay-upi')).toBeNull();
+    expect(screen.queryByTestId('report-paid')).toBeNull();
+  });
+
+  it('shows the tenant an owner-paid bill read-only', async () => {
+    await show({ payer: 'owner', party: 'tenant', can_pay: false });
+    expect(screen.getByTestId('paid-by')).toHaveTextContent('Paid by owner');
+    expect(screen.queryByTestId('pay-upi')).toBeNull();
+  });
+
+  it('asks a tenant for the water part of a split bill, without the whole bill', async () => {
+    await show({
+      payer: 'split',
+      party: 'tenant',
+      payer_name: null,
+      total_paise: 210000,
+      due_paise: 210000,
+      bill_total_paise: null,
+    });
+    expect(screen.getByTestId('summary-amount')).toHaveTextContent('₹2,100');
+    expect(screen.getByText('Your part: water ₹2,100')).toBeOnTheScreen();
+    expect(screen.queryByText(/3,100/)).toBeNull();
+    expect(screen.getByTestId('pay-upi')).toBeOnTheScreen();
+  });
+
+  it('asks the owner for maintenance and also shows the whole bill', async () => {
+    await show({ payer: 'split', payer_name: null, total_paise: 100000, due_paise: 100000 });
+    expect(screen.getByText('Your part: maintenance ₹1,000 · Whole bill ₹3,100')).toBeOnTheScreen();
+    expect(screen.getByTestId('report-paid')).toBeOnTheScreen();
+  });
+});
+
+describe('payer rules for admins', () => {
+  const part = (party: 'owner' | 'tenant', over = {}) => ({
+    party,
+    name: party === 'owner' ? 'Asha' : 'Ravi',
+    amount_paise: party === 'owner' ? 100000 : 210000,
+    due_paise: party === 'owner' ? 100000 : 210000,
+    upi_amount: '0',
+    status: 'unpaid' as const,
+    ...over,
+  });
+  const row = (over: Partial<OverviewRow> = {}): OverviewRow => ({
+    ...bill(),
+    payer: 'split',
+    parties: [part('owner'), part('tenant')],
+    tenancy_active: true,
+    ...over,
+  });
+
+  it('offers cash only for parts that are due and not waiting', () => {
+    expect(cashParties(row()).map((p) => p.party)).toEqual(['owner', 'tenant']);
+    expect(
+      cashParties(
+        row({ parties: [part('owner', { due_paise: 0 }), part('tenant', { status: 'waiting' })] }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('allows a change of payer until there is a payment', () => {
+    const paid = (status: 'waiting' | 'verified' | 'rejected') =>
+      row({ payments: [{ status } as OverviewRow['payments'][number]] });
+    expect(canChangePayer(row())).toBe(true);
+    expect(canChangePayer(paid('rejected'))).toBe(true);
+    expect(canChangePayer(paid('waiting'))).toBe(false);
+    expect(canChangePayer(paid('verified'))).toBe(false);
+    expect(canChangePayer(row({ payer: 'owner', tenancy_active: false }))).toBe(false);
+  });
+
+  it('changes the payer of one bill', async () => {
+    const onConfirm = jest.fn();
+    await renderWithProviders(
+      <ChangePayerDialog row={row()} onConfirm={onConfirm} onDismiss={jest.fn()} />,
+    );
+    expect(screen.getByTestId('confirm-payer')).toBeDisabled();
+    await fireEvent.press(screen.getByTestId('bill-payer-owner'));
+    await fireEvent.press(screen.getByTestId('confirm-payer'));
+    expect(onConfirm).toHaveBeenCalledWith('owner');
+  });
+
+  it('offers only the owner after the tenancy has ended', async () => {
+    await renderWithProviders(
+      <ChangePayerDialog
+        row={row({ payer: 'tenant', tenancy_active: false })}
+        onConfirm={jest.fn()}
+        onDismiss={jest.fn()}
+      />,
+    );
+    expect(screen.getByTestId('bill-payer-owner')).toBeOnTheScreen();
+    expect(screen.queryByTestId('bill-payer-tenant')).toBeNull();
+  });
+
+  it('asks who paid cash on a split bill and fills in their amount', async () => {
+    const onConfirm = jest.fn();
+    await renderWithProviders(
+      <CashDialog
+        visible
+        flatNumber="A-101"
+        dueRupees="3100"
+        today="2026-12-27"
+        parties={[
+          { party: 'owner', label: 'Asha (owner)', dueRupees: '1000' },
+          { party: 'tenant', label: 'Ravi (tenant)', dueRupees: '2100' },
+        ]}
+        onDismiss={jest.fn()}
+        onConfirm={onConfirm}
+      />,
+    );
+    await fireEvent.press(screen.getByTestId('confirm-cash'));
+    expect(
+      await screen.findByText('Choose whether the owner or the tenant paid.'),
+    ).toBeOnTheScreen();
+    expect(onConfirm).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('cash-party-tenant'));
+    await fireEvent.press(screen.getByTestId('confirm-cash'));
+    await waitFor(() =>
+      expect(onConfirm).toHaveBeenCalledWith(
+        { amount: '2100', paidOn: '2026-12-27', note: '' },
+        'tenant',
+      ),
+    );
+  });
+
+  it('compares a split payment with the part, not the whole bill', async () => {
+    await renderWithProviders(
+      <WaitingPaymentItem
+        item={{
+          payment_id: 'p9',
+          bill_id: 'bill1',
+          flat_id: 'f1',
+          flat_number: 'A-101',
+          billing_month: '2026-11-01',
+          bill_total_paise: 310000,
+          amount_paise: 210000,
+          upi_ref: '123456789012',
+          paid_on: '2026-12-20',
+          screenshot_path: null,
+          submitted_at: '2026-12-20T10:00:00Z',
+          party: 'tenant',
+          payer_name: 'Ravi',
+          party_amount_paise: 210000,
+        }}
+        onVerify={jest.fn()}
+        onReject={jest.fn()}
+      />,
+    );
+    expect(screen.getByText('Paid ₹2,100 of ₹2,100')).toBeOnTheScreen();
+    expect(screen.getByText('From Ravi (tenant)')).toBeOnTheScreen();
+    expect(screen.queryByText('Amount differs from the bill')).toBeNull();
   });
 });
 
@@ -276,6 +456,9 @@ describe('admin review', () => {
     paid_on: '2026-12-20',
     screenshot_path: null,
     submitted_at: '2026-12-20T10:00:00Z',
+    party: 'owner',
+    payer_name: 'Asha',
+    party_amount_paise: 310000,
   };
 
   it('shows the report and flags an amount that differs from the bill', async () => {

@@ -45,6 +45,7 @@ describe('ApartmentForm', () => {
     );
     expect(screen.getByTestId('server-error')).toHaveTextContent(
       "You don't have permission to do this.",
+      { exact: false },
     );
   });
 });

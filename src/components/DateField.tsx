@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Controller, type Control, type FieldValues, type Path } from 'react-hook-form';
-import { HelperText, TextInput } from 'react-native-paper';
+import { TextInput } from 'react-native-paper';
 import { DatePickerModal } from 'react-native-paper-dates';
 
+import { FieldMessage } from '@/components/FieldMessage';
 import { formatDisplayDate, monthRange, parseIsoDate, toIsoDate } from '@/lib/dates';
 import { useStyles } from '@/theme/useAppTheme';
 
@@ -93,15 +94,7 @@ export function DateField<T extends FieldValues>({
                 />
               </View>
             </Pressable>
-            {error?.message ? (
-              <HelperText type="error" visible testID={`error-${name}`}>
-                {error.message}
-              </HelperText>
-            ) : hint ? (
-              <HelperText type="info" visible>
-                {hint}
-              </HelperText>
-            ) : null}
+            <FieldMessage error={error?.message} hint={hint} testID={`error-${name}`} />
             <DatePickerModal
               locale="en-IN"
               mode="single"

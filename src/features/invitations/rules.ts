@@ -5,7 +5,7 @@ import { normalizeMobile } from '@/features/flats/schemas';
 /** Chip text and colour for each invitation status (screens.md). */
 export const INVITATION_CHIP: Record<InvitationStatus, { label: string; tone: ChipTone }> = {
   not_invited: { label: 'Not invited', tone: 'neutral' },
-  invited: { label: 'Invited', tone: 'info' },
+  invited: { label: 'Invited', tone: 'warning' },
   joined: { label: 'Joined', tone: 'success' },
   invite_expired: { label: 'Invite expired', tone: 'warning' },
 };

@@ -40,6 +40,7 @@ export default function ExpensesMonthScreen() {
   if (!access) {
     return (
       <CenteredMessage
+        error
         title="No access"
         body="You don't have permission to see this block's expenses."
       />
@@ -50,7 +51,7 @@ export default function ExpensesMonthScreen() {
   let body;
   if (error) {
     body = (
-      <CenteredMessage title="Couldn't load expenses" body={userMessage(error)}>
+      <CenteredMessage error title="Couldn't load expenses" body={userMessage(error)}>
         <OutlinedButton
           onPress={() => {
             void items.refetch();

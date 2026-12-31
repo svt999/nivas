@@ -3,8 +3,9 @@ import { useForm } from 'react-hook-form';
 import { View } from 'react-native';
 
 import { BigButton } from '@/components/BigButton';
-import { FormError } from '@/components/FormError';
+import { AppMessage } from '@/components/AppMessage';
 import { FormField } from '@/components/FormField';
+import { useFormSubmit } from '@/components/MessageProvider';
 
 import { apartmentFormSchema, type ApartmentFormValues } from '../schemas';
 
@@ -16,10 +17,11 @@ type Props = {
 
 /** Add-apartment form on one screen: name, address and the apartment admin's email. */
 export function ApartmentForm({ onSubmit, submitting, serverError }: Props) {
-  const { control, handleSubmit } = useForm<ApartmentFormValues>({
+  const { control, handleSubmit: submitForm } = useForm<ApartmentFormValues>({
     resolver: zodResolver(apartmentFormSchema),
     defaultValues: { name: '', address: '', adminEmail: '' },
   });
+  const handleSubmit = useFormSubmit(submitForm);
 
   return (
     <View>
@@ -34,7 +36,7 @@ export function ApartmentForm({ onSubmit, submitting, serverError }: Props) {
         autoCapitalize="none"
         autoComplete="email"
       />
-      <FormError message={serverError} />
+      <AppMessage type="error" text={serverError} testID="server-error" />
       <BigButton
         onPress={() => void handleSubmit((values) => onSubmit(values))()}
         loading={submitting}

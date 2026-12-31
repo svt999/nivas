@@ -34,6 +34,10 @@ export type PaymentDetails = {
   changed_at: string;
 };
 
+/** Feature 017: who pays one bill, and one person's side of it. */
+export type BillPayer = 'owner' | 'tenant' | 'split';
+export type PayerParty = 'owner' | 'tenant';
+
 export type PaymentEntry = {
   id: string;
   method: 'upi' | 'cash';
@@ -44,6 +48,9 @@ export type PaymentEntry = {
   reason: string | null;
   note?: string | null;
   created_at: string;
+  party?: PayerParty;
+  /** The payer's name when the payment was made. */
+  payer_name?: string | null;
   /** Feature 014: who verified, rejected or recorded it (overview only). */
   reviewed_by?: string | null;
 };
@@ -62,9 +69,33 @@ export type BillPayment = {
   latest_reason: string | null;
   paid_by_cash: boolean;
   payments: PaymentEntry[];
+  /** The whole bill; null for a tenant on a split bill, whose other amounts are their part only. */
+  bill_total_paise: number | null;
+  payer: BillPayer;
+  /** The caller's side: owner or tenant of the flat. */
+  party: PayerParty;
+  /** False when someone else pays this bill: read only. */
+  can_pay: boolean;
+  payer_name: string | null;
 };
 
-export type OverviewRow = Omit<BillPayment, 'billing_month' | 'latest_reason'>;
+export type BillParty = {
+  party: PayerParty;
+  name: string | null;
+  amount_paise: number;
+  due_paise: number;
+  upi_amount: string;
+  status: BillStatus;
+};
+
+export type OverviewRow = Omit<
+  BillPayment,
+  'billing_month' | 'latest_reason' | 'bill_total_paise' | 'party' | 'can_pay' | 'payer_name'
+> & {
+  /** One entry per person who pays: two on a split bill. */
+  parties: BillParty[];
+  tenancy_active: boolean;
+};
 
 export type WaitingPayment = {
   payment_id: string;
@@ -78,6 +109,10 @@ export type WaitingPayment = {
   paid_on: string;
   screenshot_path: string | null;
   submitted_at: string;
+  party: PayerParty;
+  payer_name: string | null;
+  /** What this person was asked to pay: the bill total, or their part of a split bill. */
+  party_amount_paise: number;
 };
 
 export type DetailsHistoryRow = {
@@ -359,15 +394,35 @@ export function useUndoVerification(blockId: string) {
 export function useRecordCash(blockId: string) {
   return useReviewMutation(
     blockId,
-    async ({ billId, values }: { billId: string; values: CashValues }) => {
+    async ({
+      billId,
+      values,
+      party,
+    }: {
+      billId: string;
+      values: CashValues;
+      /** Needed on a split bill only. */
+      party?: PayerParty;
+    }) => {
       throwIfError(
         await supabase.rpc('record_cash_payment', {
           p_bill_id: billId,
           p_amount: values.amount.trim(),
           p_paid_on: values.paidOn.trim(),
           p_note: values.note.trim() === '' ? null : values.note.trim(),
+          p_party: party ?? null,
         }),
       );
+    },
+  );
+}
+
+/** Feature 017: changes who pays one bill, before any payment is made. */
+export function useChangeBillPayer(blockId: string) {
+  return useReviewMutation(
+    blockId,
+    async ({ billId, payer }: { billId: string; payer: BillPayer }) => {
+      throwIfError(await supabase.rpc('change_bill_payer', { p_bill_id: billId, p_payer: payer }));
     },
   );
 }

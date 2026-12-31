@@ -4,7 +4,7 @@ import { fetchActingSession } from '@/features/platform/acting';
 import { throwIfError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 
-export type Role = 'apartment_admin' | 'block_admin' | 'owner' | 'secretary';
+export type Role = 'apartment_admin' | 'block_admin' | 'owner' | 'secretary' | 'tenant';
 
 /** Feature 014: the five tasks a block secretary can be given. */
 export type SecretaryPermission = 'readings' | 'tankers' | 'expenses' | 'payments' | 'bills';
@@ -47,6 +47,10 @@ export type ScopeOption = {
   ownedFlatIds: string[];
   /** Flat numbers matching ownedFlatIds (for the scope switcher). */
   ownedFlatNumbers: string[];
+  /** Feature 017: flats in this block the user rents. A tenant is never an admin or secretary here. */
+  rentedFlatIds: string[];
+  /** Flat numbers matching rentedFlatIds. */
+  rentedFlatNumbers: string[];
   /** Feature 014: the user's secretary access in this block, or null. Never makes them an admin. */
   secretary: SecretaryAccess | null;
   /** Feature 014: true while the secretary view is shown (set by applyView). */
@@ -54,11 +58,24 @@ export type ScopeOption = {
 };
 
 const ROLE_RANK: Record<Role, number> = {
-  apartment_admin: 3,
-  block_admin: 2,
-  owner: 1,
+  apartment_admin: 4,
+  block_admin: 3,
+  owner: 2,
+  tenant: 1,
   secretary: 0,
 };
+
+/** The only roles that may use admin screens. Any role not listed here is never an admin. */
+const ADMIN_ROLES: readonly Role[] = ['apartment_admin', 'block_admin'];
+
+/** Feature 017: the flats a person sees as their own: those they own, then those they rent. */
+export function ownFlatIds(option: ScopeOption): string[] {
+  return [...option.ownedFlatIds, ...option.rentedFlatIds];
+}
+
+export function ownFlatNumbers(option: ScopeOption): string[] {
+  return [...option.ownedFlatNumbers, ...option.rentedFlatNumbers];
+}
 
 /**
  * Turns memberships into selectable blocks (pure; unit-tested).
@@ -105,29 +122,33 @@ export function buildScopeOptions(
       isAdmin: false,
       ownedFlatIds: [],
       ownedFlatNumbers: [],
+      rentedFlatIds: [],
+      rentedFlatNumbers: [],
       secretary: null,
     };
     if (ROLE_RANK[role] > ROLE_RANK[next.role]) next.role = role;
-    if (flatId && !next.ownedFlatIds.includes(flatId)) {
-      next.ownedFlatIds.push(flatId);
-      if (flatNumber) next.ownedFlatNumbers.push(flatNumber);
+    const ids = role === 'tenant' ? next.rentedFlatIds : next.ownedFlatIds;
+    const numbers = role === 'tenant' ? next.rentedFlatNumbers : next.ownedFlatNumbers;
+    if (flatId && !ids.includes(flatId)) {
+      ids.push(flatId);
+      if (flatNumber) numbers.push(flatNumber);
     }
     next.isApartmentAdmin = isApartmentAdmin;
-    next.isAdmin = isApartmentAdmin || next.role !== 'owner';
+    next.isAdmin = isApartmentAdmin || ADMIN_ROLES.includes(next.role);
     if (isApartmentAdmin) next.role = 'apartment_admin';
     byBlock.set(blockId, next);
   };
 
   for (const m of memberships) {
     if (m.role !== 'apartment_admin' && m.role !== 'secretary' && m.block_id) {
-      const isOwner = m.role === 'owner';
+      const hasFlat = m.role === 'owner' || m.role === 'tenant';
       upsert(
         m.block_id,
         m.blocks?.name ?? '',
         m.apartment_id,
         m.role,
-        isOwner ? m.flat_id : null,
-        isOwner ? (m.flats?.flat_number ?? null) : null,
+        hasFlat ? m.flat_id : null,
+        hasFlat ? (m.flats?.flat_number ?? null) : null,
       );
     }
   }
@@ -232,7 +253,7 @@ export type ScopeView = string;
 
 /** True when the user can switch: admin rights or secretary access, and an owned flat in the block. */
 export function canSwitchView(option: ScopeOption | null): boolean {
-  return !!option && (option.isAdmin || !!option.secretary) && option.ownedFlatIds.length > 0;
+  return !!option && (option.isAdmin || !!option.secretary) && ownFlatIds(option).length > 0;
 }
 
 /**
@@ -240,31 +261,37 @@ export function canSwitchView(option: ScopeOption | null): boolean {
  * The first choice keeps the value 'admin' so the stored default works for both.
  */
 export function viewChoices(option: ScopeOption): { value: string; label: string }[] {
-  const flats = option.ownedFlatIds.map((id, i) => ({
+  const ids = ownFlatIds(option);
+  const numbers = ownFlatNumbers(option);
+  const flats = ids.map((id, i) => ({
     value: id,
-    label: option.ownedFlatIds.length === 1 ? 'My flat' : (option.ownedFlatNumbers[i] ?? 'My flat'),
+    label: ids.length === 1 ? 'My flat' : (numbers[i] ?? 'My flat'),
   }));
   const first = option.isAdmin ? 'Admin' : 'Secretary';
   return [{ value: 'admin', label: first }, ...flats];
 }
 
-/** The option as the chosen view sees it: in a flat view the user is an owner of that flat. */
+/** The option as the chosen view sees it: in a flat view the user is the owner or tenant of that flat. */
 export function applyView(option: ScopeOption, view: ScopeView | undefined): ScopeOption {
   if (!canSwitchView(option)) return option;
   if (!view || view === 'admin') {
     return option.isAdmin ? option : { ...option, secretaryView: true };
   }
   const index = option.ownedFlatIds.indexOf(view);
-  if (index < 0) return option.isAdmin ? option : { ...option, secretaryView: true };
+  const rentedIndex = option.rentedFlatIds.indexOf(view);
+  if (index < 0 && rentedIndex < 0)
+    return option.isAdmin ? option : { ...option, secretaryView: true };
   return {
     ...option,
-    role: 'owner',
+    role: index >= 0 ? 'owner' : 'tenant',
     isAdmin: false,
     isApartmentAdmin: false,
     secretary: null,
     secretaryView: false,
-    ownedFlatIds: [option.ownedFlatIds[index] as string],
-    ownedFlatNumbers: [option.ownedFlatNumbers[index] ?? ''],
+    ownedFlatIds: index >= 0 ? [view] : [],
+    ownedFlatNumbers: index >= 0 ? [option.ownedFlatNumbers[index] ?? ''] : [],
+    rentedFlatIds: index >= 0 ? [] : [view],
+    rentedFlatNumbers: index >= 0 ? [] : [option.rentedFlatNumbers[rentedIndex] ?? ''],
   };
 }
 

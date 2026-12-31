@@ -1,5 +1,8 @@
 import {
+  applyView,
   buildScopeOptions,
+  canDo,
+  canSwitchView,
   describeLostAccess,
   type BlockRow,
   type MembershipRow,
@@ -94,6 +97,62 @@ describe('buildScopeOptions', () => {
 
   it('returns nothing for a user without memberships', () => {
     expect(buildScopeOptions([], [])).toEqual([]);
+  });
+});
+
+describe('tenants (feature 017)', () => {
+  const tenant = m({ role: 'tenant', flat_id: 'f1', flats: { flat_number: 'A-101' } });
+
+  it('never makes a tenant an admin, and lists the flat as rented', () => {
+    const [option] = buildScopeOptions([tenant], []);
+    expect(option).toMatchObject({
+      role: 'tenant',
+      isAdmin: false,
+      isApartmentAdmin: false,
+      secretary: null,
+      ownedFlatIds: [],
+      rentedFlatIds: ['f1'],
+      rentedFlatNumbers: ['A-101'],
+    });
+    expect(canDo(option ?? null, 'bills')).toBe(false);
+    expect(canSwitchView(option ?? null)).toBe(false);
+  });
+
+  it('never treats an unknown role as an admin', () => {
+    const [option] = buildScopeOptions([m({ role: 'visitor' as never })], []);
+    expect(option?.isAdmin).toBe(false);
+  });
+
+  it('keeps each block separate for an admin who rents elsewhere', () => {
+    const options = buildScopeOptions(
+      [m({ role: 'block_admin' }), { ...tenant, block_id: 'blk-b', blocks: { name: 'B' } }],
+      [],
+    );
+    expect(options.map((o) => [o.blockName, o.role, o.isAdmin])).toEqual([
+      ['A', 'block_admin', true],
+      ['B', 'tenant', false],
+    ]);
+  });
+
+  it('shows a person who owns one flat and rents another as an owner with both flats', () => {
+    const [option] = buildScopeOptions([tenant, m({ role: 'owner', flat_id: 'f2' })], []);
+    expect(option).toMatchObject({
+      role: 'owner',
+      isAdmin: false,
+      ownedFlatIds: ['f2'],
+      rentedFlatIds: ['f1'],
+    });
+  });
+
+  it('opens a rented flat as a tenant when switching view', () => {
+    const [option] = buildScopeOptions([tenant], []);
+    const acting = { ...option!, role: 'apartment_admin' as const, isAdmin: true };
+    expect(applyView(acting, 'f1')).toMatchObject({
+      role: 'tenant',
+      isAdmin: false,
+      rentedFlatIds: ['f1'],
+      ownedFlatIds: [],
+    });
   });
 });
 

@@ -29,8 +29,15 @@ const statement = (over: Partial<Statement> = {}): Statement => ({
       upi_ref: '111111111111',
       status: 'verified',
       reason: null,
+      party: 'owner',
+      payer_name: 'Asha',
     },
   ],
+  party: 'owner',
+  payer: 'owner',
+  payer_name: 'Asha',
+  part_paise: 310000,
+  part_due_paise: 300000,
   verified_paise: 10000,
   due_paise: 300000,
   status: 'partly_paid',
@@ -96,6 +103,34 @@ describe('statementSections', () => {
     expect(find(st, 'Block accounts', 'Adjustments')).toBe('-Rs 100');
     expect(find(st, 'Block accounts', 'Closing balance')).toBe('Rs 19,300');
     expect(find(st, 'Flat', 'Figures')).toBe('Month still open – figures may change');
+  });
+
+  it('gives a tenant on a split bill their part only', () => {
+    const st = statement({
+      party: 'tenant',
+      payer: 'split',
+      payer_name: null,
+      bill: { ...statement().bill, fixed_maintenance_paise: null, total_paise: 210000 },
+      part_paise: 210000,
+      part_due_paise: 210000,
+      due_paise: 210000,
+    });
+    expect(find(st, 'Your bill', 'Your part (water)')).toBe('Rs 2,100');
+    expect(find(st, 'Your bill', 'Fixed maintenance')).toBeUndefined();
+    expect(find(st, 'Your bill', 'Total')).toBeUndefined();
+    expect(statementHtml(st)).not.toContain('Rs 3,100');
+  });
+
+  it('gives the owner the whole split bill and their own part', () => {
+    const st = statement({ payer: 'split', part_paise: 100000, part_due_paise: 100000 });
+    expect(find(st, 'Your bill', 'Total')).toBe('Rs 3,100');
+    expect(find(st, 'Your bill', 'Your part (maintenance)')).toBe('Rs 1,000');
+    expect(find(st, 'Payments', '2026-11-20 · UPI 111111111111 · Asha')).toBe('Rs 100 · Verified');
+  });
+
+  it('names the payer when the tenant pays', () => {
+    const st = statement({ payer: 'tenant', payer_name: 'Ravi', part_paise: null });
+    expect(find(st, 'Your bill', 'Payer')).toBe('Ravi (tenant)');
   });
 
   it('hides zero categories and shows closed months and missing balance', () => {

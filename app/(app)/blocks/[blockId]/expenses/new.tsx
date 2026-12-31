@@ -31,7 +31,7 @@ export default function NewExpenseScreen() {
   }));
 
   if (!canDo(access, 'expenses')) {
-    return <CenteredMessage title="No access" body="Only block admins can add expenses." />;
+    return <CenteredMessage error title="No access" body="Only block admins can add expenses." />;
   }
 
   return (

@@ -1,12 +1,12 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
-import { Text } from 'react-native-paper';
 
+import { AppMessage } from '@/components/AppMessage';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { SummaryCard } from '@/components/SummaryCard';
 import { useTopBar } from '@/components/TopBarContext';
-import { useBillingSheet, useBills } from '@/features/billing/api';
+import { useBillingSheet, useBills, useOwnBills } from '@/features/billing/api';
 import { BillList, type BillLine } from '@/features/billing/components/BillList';
 import { previousMonth } from '@/features/billing/reading';
 import { fetchStatement, useOwnerBlockBills } from '@/features/owner/api';
@@ -20,6 +20,8 @@ import { monthLabel, shiftMonth } from '@/features/tankers/month';
 import { userMessage } from '@/lib/errors';
 import { formatPaise } from '@/lib/format';
 import { useStyles } from '@/theme/useAppTheme';
+
+const PDF_PLAN_MESSAGE = userMessage({ message: 'PDF_PAID_PLAN' });
 
 /**
  * Generated bills for the month. Admins see the full sheet; owners see every flat's bill by flat
@@ -40,6 +42,8 @@ export default function BillsScreen() {
   const sheet = useBillingSheet(blockId, month, isAdmin);
   const bills = useBills(blockId, month, isAdmin);
   const own = useOwnerBlockBills(access && !isAdmin ? blockId : undefined, month);
+  // The amounts of the person's own card: a tenant on a split bill sees their part only.
+  const ownParts = useOwnBills(month, !!access && !isAdmin);
   const nameOf = useEnteredBy(
     isAdmin ? blockId : undefined,
     (bills.data ?? []).map((b) => b.generated_by),
@@ -49,13 +53,16 @@ export default function BillsScreen() {
   useTopBar({ title: 'Bills', month: monthLabel(month) });
   const s = useStyles((t) => ({
     content: { padding: t.tokens.spacing.lg, gap: t.tokens.spacing.md },
-    note: { ...t.tokens.type.secondary, color: t.tokens.colors.muted },
   }));
 
   if (scope.loading) return <CenteredMessage loading />;
   if (!access) {
     return (
-      <CenteredMessage title="No access" body="You don't have permission to see this block." />
+      <CenteredMessage
+        error
+        title="No access"
+        body="You don't have permission to see this block."
+      />
     );
   }
 
@@ -65,7 +72,7 @@ export default function BillsScreen() {
     try {
       const st = await fetchStatement(flatId, month);
       if (!st.can_download) {
-        setStatementNote(userMessage({ message: 'PDF_PAID_PLAN' }));
+        setStatementNote(PDF_PLAN_MESSAGE);
         return;
       }
       await shareStatement(st);
@@ -76,12 +83,15 @@ export default function BillsScreen() {
     }
   };
 
-  const query = isAdmin ? (sheet.error ? sheet : bills) : own;
+  const query = isAdmin ? (sheet.error ? sheet : bills) : own.error ? own : ownParts;
   let summary: { label: string; amount: string; caption?: string } | null = null;
   let body;
   if (query.error) {
-    body = <CenteredMessage title="Couldn't load bills" body={userMessage(query.error)} />;
-  } else if ((isAdmin && (sheet.isPending || bills.isPending)) || (!isAdmin && own.isPending)) {
+    body = <CenteredMessage error title="Couldn't load bills" body={userMessage(query.error)} />;
+  } else if (
+    (isAdmin && (sheet.isPending || bills.isPending)) ||
+    (!isAdmin && (own.isPending || ownParts.isPending))
+  ) {
     body = <CenteredMessage loading />;
   } else if (isAdmin) {
     const byFlat = new Map((sheet.data ?? []).map((r) => [r.flat_id, r]));
@@ -111,21 +121,28 @@ export default function BillsScreen() {
           : null,
       ]
         .filter(Boolean)
-        .join(' Â· '),
+        .join(' · '),
     };
     body = <BillList bills={lines} />;
   } else {
     const rows = own.data ?? [];
     const mine = rows.filter((r) => r.is_mine);
-    const first = mine[0];
+    const first = ownParts.data?.find((b) => mine.some((r) => r.own_flat_id === b.flat_id));
     summary = first
       ? {
           label: mine.length === 1 ? 'Your bill' : 'Your bills',
           amount: formatPaise(first.total_paise),
-          caption: `${mine.map((r) => r.flat_number).join(', ')} Â· ${monthLabel(month)}`,
+          caption: `${mine.map((r) => r.flat_number).join(', ')} · ${monthLabel(month)}`,
         }
-      : { label: 'Your bill', amount: 'â€“', caption: 'No bill for your flat this month.' };
-    body = <OwnerBillsList rows={rows} onStatement={downloadStatement} preparing={preparing} />;
+      : { label: 'Your bill', amount: '–', caption: 'No bill for your flat this month.' };
+    body = (
+      <OwnerBillsList
+        rows={rows}
+        ownBills={ownParts.data ?? []}
+        onStatement={downloadStatement}
+        preparing={preparing}
+      />
+    );
   }
 
   return (
@@ -138,11 +155,11 @@ export default function BillsScreen() {
       {summary ? (
         <SummaryCard label={summary.label} amount={summary.amount} caption={summary.caption} />
       ) : null}
-      {statementNote ? (
-        <Text style={s.note} testID="statement-note">
-          {statementNote}
-        </Text>
-      ) : null}
+      <AppMessage
+        type={statementNote === PDF_PLAN_MESSAGE ? 'info' : 'error'}
+        text={statementNote}
+        testID="statement-note"
+      />
       {body}
     </ScrollView>
   );

@@ -3,8 +3,9 @@ import { useForm } from 'react-hook-form';
 import { Text } from 'react-native-paper';
 
 import { DetailCard } from '@/components/DetailCard';
-import { FormError } from '@/components/FormError';
+import { AppMessage } from '@/components/AppMessage';
 import { FormField } from '@/components/FormField';
+import { useFormSubmit } from '@/components/MessageProvider';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useStyles } from '@/theme/useAppTheme';
 
@@ -19,10 +20,11 @@ type Props = {
 
 /** The money the association already holds, and the first month the app tracks. */
 export function StartingBalanceForm({ defaults, onSubmit, submitting, serverError }: Props) {
-  const { control, handleSubmit } = useForm<StartingBalanceValues>({
+  const { control, handleSubmit: submitForm } = useForm<StartingBalanceValues>({
     resolver: zodResolver(startingBalanceSchema),
     defaultValues: defaults,
   });
+  const handleSubmit = useFormSubmit(submitForm);
   const s = useStyles((t) => ({
     body: { ...t.tokens.type.body, color: t.tokens.colors.text, marginBottom: t.tokens.spacing.sm },
   }));
@@ -47,7 +49,7 @@ export function StartingBalanceForm({ defaults, onSubmit, submitting, serverErro
         keyboardType="numbers-and-punctuation"
         maxLength={16}
       />
-      <FormError message={serverError} />
+      <AppMessage type="error" text={serverError} testID="server-error" />
       <PrimaryButton
         onPress={() => void handleSubmit((v) => onSubmit(v))()}
         loading={submitting}

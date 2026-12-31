@@ -23,15 +23,39 @@ const LABELS: Record<string, string> = {
   billing_day: 'Billing day',
   digits: 'Meter digits',
   starting_reading: 'Starting reading',
+  tenant_name: 'Tenant name',
+  payer_setting: 'Who pays',
+  ended_at: 'Tenancy ended',
   admin_transfer_pending: 'Admin role waiting for new owner',
 };
 
-const HIDDEN = new Set(['id', 'flat_id', 'apartment_id', 'block_id', 'created_at', 'updated_at']);
+/** Labels that differ for one table. */
+const TABLE_LABELS: Record<string, Record<string, string>> = {
+  tenancies: { email: 'Tenant email', mobile: 'Tenant mobile' },
+};
+
+const PAYER_VALUES: Record<string, string> = {
+  tenant: 'tenant pays all',
+  owner: 'owner pays all',
+  split: 'split',
+};
+
+const HIDDEN = new Set([
+  'id',
+  'flat_id',
+  'apartment_id',
+  'block_id',
+  'created_at',
+  'updated_at',
+  'user_id',
+  'ended_by',
+]);
 
 const TABLES: Record<string, string> = {
   flats: 'Flat',
   flat_owner_contacts: 'Owner contact',
   meters: 'Meter',
+  tenancies: 'Tenancy',
   apartment_settings: 'Apartment settings',
   block_settings: 'Block settings',
 };
@@ -43,6 +67,8 @@ export function formatAuditValue(field: string, value: unknown, table: string): 
   }
   if (field.endsWith('_paise')) return formatPaise(String(value));
   if (field.endsWith('_litres')) return formatKl(String(value));
+  if (field === 'payer_setting') return PAYER_VALUES[String(value)] ?? String(value);
+  if (field === 'ended_at') return formatWhen(String(value));
   if (typeof value === 'boolean') return value ? 'yes' : 'no';
   return String(value);
 }
@@ -58,7 +84,7 @@ export function describeAuditEntry(entry: AuditEntry): { title: string; changes:
   const changes = Object.keys(after)
     .filter((field) => !HIDDEN.has(field))
     .map((field) => {
-      const label = LABELS[field] ?? field;
+      const label = TABLE_LABELS[entry.table_name]?.[field] ?? LABELS[field] ?? field;
       const from = formatAuditValue(field, before[field], entry.table_name);
       const to = formatAuditValue(field, after[field], entry.table_name);
       return `${label}: ${from} → ${to}`;

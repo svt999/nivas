@@ -4,6 +4,7 @@ begin;
 select * from no_plan();
 
 select tests.setup_fixture();
+select tests.set_name('ba.a@test.local', 'Asha Admin');
 create temp table ctx as
   select tests.block_id('Apartment X', 'A') as a, tests.block_id('Apartment Y', 'Main') as y;
 grant select on ctx to authenticated;
@@ -42,8 +43,8 @@ select results_eq(
 select results_eq(
   $$ select name from public.entry_author_names((select a from ctx),
        array[tests.user_id('owner1@test.local'), tests.user_id('ba.a@test.local')]) order by name $$,
-  $$ select x from unnest(array['Ravi K', 'ba.a@test.local']) x order by x $$,
-  'names: owner name, else the email');
+  $$ select x from unnest(array['Ravi K', 'Asha Admin']) x order by x $$,
+  'names: owner name or profile name');
 
 select tests.authenticate_as('outsider@test.local');
 select throws_ok($$ select * from public.entry_author_names((select a from ctx), array[auth.uid()]) $$,

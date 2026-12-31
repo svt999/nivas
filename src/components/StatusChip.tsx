@@ -5,7 +5,7 @@ import { useAppTheme, useStyles } from '@/theme/useAppTheme';
 
 export type ChipTone = 'ok' | 'bad' | 'warn' | 'info' | 'neutral' | 'success' | 'warning';
 
-/** Small read-only status label: green paid or active, red pending, amber warning. Always has text. */
+/** Small read-only status label: green paid or active, orange pending, red rejected or overdue. Always has text. */
 export function StatusChip({
   label,
   tone = 'neutral',

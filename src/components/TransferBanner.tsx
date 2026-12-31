@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Dialog, Icon, Portal, Text } from 'react-native-paper';
+import { Dialog, Portal, Text } from 'react-native-paper';
 
 import { formatTimeLeft } from '@/features/transfer/timeLeft';
-import { useAppTheme, useStyles } from '@/theme/useAppTheme';
+import { useStyles } from '@/theme/useAppTheme';
 
+import { AppMessage } from './AppMessage';
 import { DialogButton } from './DialogButton';
+import { NoticeBar } from './NoticeBar';
 import { OutlinedButton } from './OutlinedButton';
 import { PrimaryButton } from './PrimaryButton';
 
@@ -52,22 +54,8 @@ export function TransferBanner({
   error,
   onAction,
 }: Props) {
-  const { tokens } = useAppTheme();
   const [confirm, setConfirm] = useState<Action | null>(null);
   const s = useStyles((t) => ({
-    banner: {
-      gap: t.tokens.spacing.sm,
-      paddingHorizontal: t.tokens.spacing.lg,
-      paddingVertical: t.tokens.spacing.md,
-      backgroundColor: t.tokens.colors.iconBackground,
-      borderBottomWidth: 1,
-      borderBottomColor: t.tokens.colors.line,
-    },
-    row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.tokens.spacing.md },
-    body: { flex: 1 },
-    title: { ...t.tokens.type.bodyLarge, color: t.tokens.colors.text, fontWeight: '700' as const },
-    meta: { ...t.tokens.type.secondary, color: t.tokens.colors.muted },
-    error: { ...t.tokens.type.secondary, color: t.tokens.colors.bad },
     buttons: { flexDirection: 'row' as const, gap: t.tokens.spacing.md },
     button: { flex: 1 },
     dialogBody: { ...t.tokens.type.body, color: t.tokens.colors.text },
@@ -80,51 +68,47 @@ export function TransferBanner({
   const timeLeft = formatTimeLeft(expiresAt, now);
 
   return (
-    <View style={s.banner} accessibilityRole="alert" testID={`transfer-banner-${direction}`}>
-      <View style={s.row}>
-        <Icon source="account-switch" size={tokens.size.icon} color={tokens.colors.primary} />
-        <View style={s.body}>
-          <Text style={s.title}>{title}</Text>
-          <Text style={s.meta} testID="transfer-time-left">
-            {timeLeft}
-          </Text>
-          {error ? (
-            <Text style={s.error} testID="transfer-error">
-              {error}
-            </Text>
-          ) : null}
-        </View>
-      </View>
-      {direction === 'to' ? (
-        <View style={s.buttons}>
-          <View style={s.button}>
-            <PrimaryButton
-              onPress={() => setConfirm('accept')}
-              disabled={busy}
-              testID="transfer-accept"
-            >
-              Accept
-            </PrimaryButton>
+    <NoticeBar>
+      <AppMessage
+        type="info"
+        closable={false}
+        title={title}
+        text={timeLeft}
+        textTestID="transfer-time-left"
+        testID={`transfer-banner-${direction}`}
+      >
+        <AppMessage type="error" text={error} testID="transfer-error" />
+        {direction === 'to' ? (
+          <View style={s.buttons}>
+            <View style={s.button}>
+              <PrimaryButton
+                onPress={() => setConfirm('accept')}
+                disabled={busy}
+                testID="transfer-accept"
+              >
+                Accept
+              </PrimaryButton>
+            </View>
+            <View style={s.button}>
+              <OutlinedButton
+                onPress={() => setConfirm('decline')}
+                disabled={busy}
+                testID="transfer-decline"
+              >
+                Decline
+              </OutlinedButton>
+            </View>
           </View>
-          <View style={s.button}>
-            <OutlinedButton
-              onPress={() => setConfirm('decline')}
-              disabled={busy}
-              testID="transfer-decline"
-            >
-              Decline
-            </OutlinedButton>
-          </View>
-        </View>
-      ) : (
-        <OutlinedButton
-          onPress={() => setConfirm('cancel')}
-          disabled={busy}
-          testID="transfer-cancel"
-        >
-          Cancel request
-        </OutlinedButton>
-      )}
+        ) : (
+          <OutlinedButton
+            onPress={() => setConfirm('cancel')}
+            disabled={busy}
+            testID="transfer-cancel"
+          >
+            Cancel request
+          </OutlinedButton>
+        )}
+      </AppMessage>
 
       <Portal>
         <Dialog visible={confirm !== null} onDismiss={() => setConfirm(null)}>
@@ -151,6 +135,6 @@ export function TransferBanner({
           ) : null}
         </Dialog>
       </Portal>
-    </View>
+    </NoticeBar>
   );
 }

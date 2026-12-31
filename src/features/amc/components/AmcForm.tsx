@@ -1,11 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
 import { View } from 'react-native';
-import { Chip, HelperText, Text } from 'react-native-paper';
+import { Chip, Text } from 'react-native-paper';
 
-import { FormError } from '@/components/FormError';
+import { FieldMessage } from '@/components/FieldMessage';
+import { AppMessage } from '@/components/AppMessage';
 import { DateField } from '@/components/DateField';
 import { FormField } from '@/components/FormField';
+import { useFormSubmit } from '@/components/MessageProvider';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useStyles } from '@/theme/useAppTheme';
 
@@ -32,10 +34,11 @@ export function AmcForm({
   serverError,
   submitLabel = 'Save contract',
 }: Props) {
-  const { control, handleSubmit } = useForm<AmcFormValues>({
+  const { control, handleSubmit: submitForm } = useForm<AmcFormValues>({
     resolver: zodResolver(amcFormSchema),
     defaultValues: defaults,
   });
+  const handleSubmit = useFormSubmit(submitForm);
   const s = useStyles((t) => ({
     label: {
       ...t.tokens.type.body,
@@ -71,11 +74,7 @@ export function AmcForm({
                 </Chip>
               ))}
             </View>
-            {error?.message ? (
-              <HelperText type="error" visible testID="error-amcType">
-                {error.message}
-              </HelperText>
-            ) : null}
+            <FieldMessage error={error?.message} testID="error-amcType" />
           </View>
         )}
       />
@@ -97,7 +96,7 @@ export function AmcForm({
       />
       <FormField control={control} name="note" label="Note (optional)" maxLength={500} />
 
-      <FormError message={serverError} />
+      <AppMessage type="error" text={serverError} testID="server-error" />
       <PrimaryButton
         onPress={() => void handleSubmit((values) => onSubmit(values))()}
         loading={submitting}

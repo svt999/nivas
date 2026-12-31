@@ -3,6 +3,7 @@ begin;
 select * from no_plan();
 
 select tests.setup_fixture();
+select tests.set_name('ba.a@test.local', 'Asha Admin');
 
 -- Owner of a flat in block A.
 insert into public.flats (apartment_id, block_id, flat_number, owner_name)
@@ -90,7 +91,7 @@ select results_eq(
 select is((select old_values->>'vendor' from public.tanker_history((select a from ctx))
             where action = 'delete' and row_id = (select id from d)), 'Vendor', 'delete history keeps the old values');
 select is((select actor_email from public.tanker_history((select a from ctx)) where action = 'update' limit 1),
-  'ba.a@test.local', 'history shows who made the change');
+  'Asha Admin', 'history shows who made the change');
 select throws_ok($$ update public.audit_log set action = 'insert' $$, '42501', null, 'audit rows cannot be updated');
 select throws_ok($$ delete from public.audit_log $$, '42501', null, 'audit rows cannot be deleted');
 

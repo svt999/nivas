@@ -3,6 +3,7 @@ begin;
 select * from no_plan();
 
 select tests.setup_fixture();
+select tests.set_name('ba.a@test.local', 'Asha Admin');
 
 create temp table ctx as select tests.block_id('Apartment X', 'A') as a;
 grant select on ctx to authenticated;
@@ -48,7 +49,7 @@ create temp table adj as select id from public.balance_adjustments;
 grant select on adj to authenticated;
 select lives_ok($$ select public.update_adjustment((select id from adj), -400, 'Corrected') $$, 'admin edits');
 select is((select amount_paise from public.list_adjustments((select a from ctx), date '2026-12-01')), -40000::bigint, 'edited amount');
-select is((select created_by_email from public.list_adjustments((select a from ctx), date '2026-12-01')), 'ba.a@test.local', 'creator shown');
+select is((select created_by_email from public.list_adjustments((select a from ctx), date '2026-12-01')), 'Asha Admin', 'creator shown');
 select ok(exists (select 1 from public.audit_log where table_name = 'balance_adjustments' and action = 'update'), 'edit audited');
 
 select tests.authenticate_as('owner1@test.local');

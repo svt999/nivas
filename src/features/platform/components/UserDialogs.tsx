@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { Dialog, Text } from 'react-native-paper';
 
 import { DialogButton } from '@/components/DialogButton';
-import { FormError } from '@/components/FormError';
+import { AppMessage } from '@/components/AppMessage';
 import { FormField } from '@/components/FormField';
 import { useStyles } from '@/theme/useAppTheme';
 
@@ -21,10 +21,17 @@ import {
 } from '../schemas';
 import { ChoiceList } from './ChoiceList';
 
-/** "Owner · A-1", "Block admin · A", "Apartment admin". */
+/** "Owner · A-1", "Tenant · A-1", "Block admin · A", "Apartment admin". */
 export function roleLabel(r: DirectoryUser['roles'][number]): string {
-  const where = r.role === 'owner' ? r.flat_number : r.role === 'block_admin' ? r.block_name : null;
-  return where ? `${ROLE_LABELS[r.role]} · ${where}` : ROLE_LABELS[r.role];
+  const label =
+    r.role === 'tenant' ? 'Tenant' : r.role === 'secretary' ? 'Secretary' : ROLE_LABELS[r.role];
+  const where =
+    r.role === 'owner' || r.role === 'tenant'
+      ? r.flat_number
+      : r.role === 'apartment_admin'
+        ? null
+        : r.block_name;
+  return where ? `${label} · ${where}` : label;
 }
 
 /** "+919876543210" -> "9876543210" for the edit form. */
@@ -101,7 +108,7 @@ export function UserEditDialog({
           maxLength={254}
           testID="edit-email"
         />
-        <FormError message={serverError} testID="edit-error" />
+        <AppMessage type="error" text={serverError} testID="edit-error" />
       </Dialog.Content>
       <Dialog.Actions>
         <DialogButton onPress={onCancel}>Cancel</DialogButton>
@@ -187,7 +194,7 @@ export function AddUserDialog({
               />
             </>
           ) : null}
-          <FormError message={choiceError ?? serverError} testID="add-error" />
+          <AppMessage type="error" text={choiceError ?? serverError} testID="add-error" />
         </ScrollView>
       </Dialog.ScrollArea>
       <Dialog.Actions>
@@ -253,8 +260,9 @@ export function PickDialog({
               testID={testID}
             />
           )}
-          <FormError
-            message={missing ? 'Choose one option.' : serverError}
+          <AppMessage
+            type="error"
+            text={missing ? 'Choose one option.' : serverError}
             testID={`${testID}-error`}
           />
         </ScrollView>

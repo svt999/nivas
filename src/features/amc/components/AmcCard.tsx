@@ -44,7 +44,7 @@ export function AmcCard({ row, onPress }: { row: AmcRow; onPress?: () => void })
               testID={`paid-${row.id}`}
             />
           ) : (
-            <StatusChip tone="bad" label="Unpaid" testID={`paid-${row.id}`} />
+            <StatusChip tone="warn" label="Unpaid" testID={`paid-${row.id}`} />
           )}
         </View>
       }

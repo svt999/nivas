@@ -5,7 +5,7 @@ import { SegmentedButtons, Text } from 'react-native-paper';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { DetailCard } from '@/components/DetailCard';
 import { DialogButton } from '@/components/DialogButton';
-import { FormError } from '@/components/FormError';
+import { AppMessage } from '@/components/AppMessage';
 import { OutlinedButton } from '@/components/OutlinedButton';
 import { StatusChip } from '@/components/StatusChip';
 import { useTopBar } from '@/components/TopBarContext';
@@ -75,6 +75,7 @@ export function RegisterScreen({ scope, initialMonth, now = () => new Date() }: 
       ...t.tokens.type.secondary,
       color: t.tokens.colors.text,
     },
+    name: { ...t.tokens.type.secondary, color: t.tokens.colors.text },
     head: { fontWeight: '600', color: t.tokens.colors.muted },
     bold: { fontWeight: '700' },
     note: { ...t.tokens.type.secondary, color: t.tokens.colors.muted },
@@ -106,7 +107,7 @@ export function RegisterScreen({ scope, initialMonth, now = () => new Date() }: 
 
   const cells = (r: RegisterRow) => [
     r.flat_number,
-    r.owner_name ?? '—',
+    r.tenant_name ?? r.owner_name ?? '—',
     String(r.previous_reading),
     String(r.current_reading),
     formatLitres(r.litres),
@@ -118,10 +119,14 @@ export function RegisterScreen({ scope, initialMonth, now = () => new Date() }: 
 
   let body;
   if (invalid) {
-    body = <FormError message={invalid} />;
+    body = <AppMessage type="error" text={invalid} testID="server-error" />;
   } else if (register.isError) {
     body = (
-      <CenteredMessage title="Couldn't load the register" body={userMessage(register.error)} />
+      <CenteredMessage
+        error
+        title="Couldn't load the register"
+        body={userMessage(register.error)}
+      />
     );
   } else if (register.isPending) {
     body = <CenteredMessage loading />;
@@ -145,12 +150,19 @@ export function RegisterScreen({ scope, initialMonth, now = () => new Date() }: 
                 style={[s.row, s.rowLine]}
                 testID={`register-row-${r.flat_number}`}
               >
-                {cells(r).map((c, i) => (
-                  <Text key={i} style={s.cell}>
-                    {c}
-                    {i === 0 && r.meter_replaced ? ' *' : ''}
-                  </Text>
-                ))}
+                {cells(r).map((c, i) =>
+                  i === 1 && r.tenant_name ? (
+                    <View key={i} style={s.cell}>
+                      <Text style={s.name}>{c}</Text>
+                      <StatusChip tone="info" label="Rented" />
+                    </View>
+                  ) : (
+                    <Text key={i} style={s.cell}>
+                      {c}
+                      {i === 0 && r.meter_replaced ? ' *' : ''}
+                    </Text>
+                  ),
+                )}
                 {showStatus ? (
                   <View style={s.cell}>
                     {r.status ? (
@@ -250,7 +262,7 @@ export function RegisterScreen({ scope, initialMonth, now = () => new Date() }: 
           Download
         </OutlinedButton>
       )}
-      <FormError message={message} />
+      <AppMessage type="error" text={message} testID="server-error" />
     </ScrollView>
   );
 }

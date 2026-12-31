@@ -84,6 +84,7 @@ describe('Apartment settings screen', () => {
     );
     expect(await screen.findByTestId('settings-message')).toHaveTextContent(
       'Saved. Blocks without their own value now use these settings.',
+      { exact: false },
     );
   });
 
@@ -98,6 +99,7 @@ describe('Apartment settings screen', () => {
     await fireEvent.press(screen.getByTestId('save-settings'));
     expect(await screen.findByTestId('settings-message')).toHaveTextContent(
       'Tanker rate must be ₹0 or more, with up to 2 decimals.',
+      { exact: false },
     );
   });
 

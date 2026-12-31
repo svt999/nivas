@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Dialog, HelperText, Portal, Text, TextInput } from 'react-native-paper';
+import { Dialog, Portal, Text, TextInput } from 'react-native-paper';
 
+import { FieldMessage } from '@/components/FieldMessage';
 import { DialogButton } from '@/components/DialogButton';
 import { groupIndian } from '@/lib/format';
 import { useStyles } from '@/theme/useAppTheme';
@@ -73,9 +74,9 @@ export function LowerReadingDialog({
                 maxLength={digits}
                 testID="old-final"
               />
-              <HelperText type="info" visible>
-                {`Previous reading ${previous}. Litres on the old meter are added to this month.`}
-              </HelperText>
+              <FieldMessage
+                hint={`Previous reading ${previous}. Litres on the old meter are added to this month.`}
+              />
               <TextInput
                 mode="outlined"
                 label="New meter starting reading"
@@ -93,11 +94,7 @@ export function LowerReadingDialog({
                 onChangeText={setNote}
                 style={styles.gap}
               />
-              {error ? (
-                <HelperText type="error" visible testID="lower-error">
-                  {error}
-                </HelperText>
-              ) : null}
+              <FieldMessage error={error} testID="lower-error" />
             </>
           ) : (
             <Text variant="bodyLarge">

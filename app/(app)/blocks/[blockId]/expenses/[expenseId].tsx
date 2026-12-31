@@ -53,13 +53,19 @@ export default function ExpenseScreen() {
   if (scope.loading || expense.isPending) return <CenteredMessage loading />;
   if (!access) {
     return (
-      <CenteredMessage title="No access" body="You don't have permission to see this expense." />
+      <CenteredMessage
+        error
+        title="No access"
+        body="You don't have permission to see this expense."
+      />
     );
   }
   if (expense.error) {
-    return <CenteredMessage title="Couldn't load the expense" body={userMessage(expense.error)} />;
+    return (
+      <CenteredMessage error title="Couldn't load the expense" body={userMessage(expense.error)} />
+    );
   }
-  if (!row) return <CenteredMessage title="Not found" body="This item no longer exists." />;
+  if (!row) return <CenteredMessage error title="Not found" body="This item no longer exists." />;
 
   return canDo(access, 'expenses') ? (
     <EditExpense

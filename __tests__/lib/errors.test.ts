@@ -1,4 +1,11 @@
-import { AppError, errorCode, GENERIC_ERROR, throwIfError, userMessage } from '@/lib/errors';
+import {
+  AppError,
+  errorCode,
+  errorField,
+  GENERIC_ERROR,
+  throwIfError,
+  userMessage,
+} from '@/lib/errors';
 
 describe('errorCode', () => {
   it('reads the code from a Postgres error message', () => {
@@ -91,6 +98,25 @@ describe('userMessage', () => {
     ]) {
       expect(userMessage({ message: code })).not.toBe(GENERIC_ERROR);
     }
+  });
+});
+
+describe('tenant and payer errors (feature 017)', () => {
+  it.each([
+    ['TENANT_EXISTS', null],
+    ['TENANT_IS_OWNER', 'email'],
+    ['TENANT_HAS_ROLE', 'email'],
+    ['TENANT_NOT_ELIGIBLE', null],
+    ['TENANT_JOINED', 'email'],
+    ['TENANCY_ENDED', null],
+    ['INVALID_PAYER', 'payer'],
+    ['NOT_PAYER', null],
+    ['PARTY_REQUIRED', 'party'],
+    ['PAYER_LOCKED', null],
+  ])('%s has its own text and field', (code, field) => {
+    expect(userMessage({ message: code })).not.toBe(GENERIC_ERROR);
+    expect(errorField({ message: code })).toBe(field);
+    expect(errorField(new AppError({ message: code }))).toBe(field);
   });
 });
 

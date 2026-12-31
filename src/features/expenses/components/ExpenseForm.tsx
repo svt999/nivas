@@ -2,11 +2,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Image, View } from 'react-native';
-import { Chip, HelperText, Text } from 'react-native-paper';
+import { Chip, Text } from 'react-native-paper';
 
-import { FormError } from '@/components/FormError';
+import { FieldMessage } from '@/components/FieldMessage';
+import { AppMessage } from '@/components/AppMessage';
 import { DateField } from '@/components/DateField';
 import { FormField } from '@/components/FormField';
+import { useFormSubmit } from '@/components/MessageProvider';
 import { OutlinedButton } from '@/components/OutlinedButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useStyles } from '@/theme/useAppTheme';
@@ -41,10 +43,11 @@ export function ExpenseForm({
   submitLabel = 'Save expense',
 }: Props) {
   const schema = useMemo(() => expenseFormSchema(month), [month]);
-  const { control, handleSubmit } = useForm<ExpenseFormValues>({
+  const { control, handleSubmit: submitForm } = useForm<ExpenseFormValues>({
     resolver: zodResolver(schema),
     defaultValues: defaults,
   });
+  const handleSubmit = useFormSubmit(submitForm);
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
   const [keepExisting, setKeepExisting] = useState(!!existingReceipt);
   const s = useStyles((t) => ({
@@ -112,11 +115,7 @@ export function ExpenseForm({
                 </Chip>
               ))}
             </View>
-            {error?.message ? (
-              <HelperText type="error" visible testID="error-category">
-                {error.message}
-              </HelperText>
-            ) : null}
+            <FieldMessage error={error?.message} testID="error-category" />
           </View>
         )}
       />
@@ -176,7 +175,7 @@ export function ExpenseForm({
         </View>
       </View>
 
-      <FormError message={serverError} />
+      <AppMessage type="error" text={serverError} testID="server-error" />
       <PrimaryButton
         onPress={() => submit(true)}
         loading={submitting}

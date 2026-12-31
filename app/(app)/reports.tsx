@@ -5,7 +5,7 @@ import { Text } from 'react-native-paper';
 
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { DetailCard } from '@/components/DetailCard';
-import { FormError } from '@/components/FormError';
+import { AppMessage } from '@/components/AppMessage';
 import { IconRow } from '@/components/IconRow';
 import { OutlinedButton } from '@/components/OutlinedButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -44,11 +44,11 @@ export default function ReportsScreen() {
   }));
 
   if (!current?.isAdmin || !blockId) {
-    return <CenteredMessage title="No access" body="Only block admins can see reports." />;
+    return <CenteredMessage error title="No access" body="Only block admins can see reports." />;
   }
   if (report.isPending) return <CenteredMessage loading />;
   if (report.isError) {
-    return <CenteredMessage title="Couldn't load" body={userMessage(report.error)} />;
+    return <CenteredMessage error title="Couldn't load" body={userMessage(report.error)} />;
   }
 
   const rows = report.data ?? [];
@@ -134,7 +134,12 @@ export default function ReportsScreen() {
         <IconRow icon="cash-minus" label="Spent" amount={formatPaise(totals.spent_paise)} />
         <IconRow icon="truck" label="Tankers" amount={String(totals.tanker_count)} />
       </DetailCard>
-      <FormError message={message} testID="export-message" />
+      <AppMessage
+        type={message === PAID_PLAN_MESSAGE ? 'info' : 'error'}
+        text={message}
+        onClose={() => setMessage(null)}
+        testID="export-message"
+      />
       <PrimaryButton
         icon="microsoft-excel"
         onPress={() => void onExport()}

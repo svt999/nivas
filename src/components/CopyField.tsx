@@ -1,8 +1,8 @@
-import { useState } from 'react';
 import { View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { IconButton, Snackbar, Text } from 'react-native-paper';
+import { IconButton, Text } from 'react-native-paper';
 
+import { useMessages } from '@/components/MessageProvider';
 import { useStyles } from '@/theme/useAppTheme';
 
 const COPY_FAILED = "Couldn't copy. Long-press the value to copy it.";
@@ -15,7 +15,7 @@ type Props = {
 
 /** A label and value with a copy button (UPI ID, payment mobile number, account number). */
 export function CopyField({ label, value, testID }: Props) {
-  const [message, setMessage] = useState<string | null>(null);
+  const { show } = useMessages();
   const styles = useStyles((t) => ({
     row: {
       flexDirection: 'row',
@@ -45,18 +45,19 @@ export function CopyField({ label, value, testID }: Props) {
           onPress={async () => {
             try {
               const ok = await Clipboard.setStringAsync(value);
-              setMessage(ok === false ? COPY_FAILED : 'Copied');
+              show(
+                ok === false
+                  ? { type: 'error', text: COPY_FAILED }
+                  : { type: 'success', text: 'Copied' },
+              );
             } catch {
-              setMessage(COPY_FAILED);
+              show({ type: 'error', text: COPY_FAILED });
             }
           }}
           style={styles.button}
           testID={`${id}-copy`}
         />
       </View>
-      <Snackbar visible={message !== null} onDismiss={() => setMessage(null)} duration={3000}>
-        {message ?? ''}
-      </Snackbar>
     </View>
   );
 }

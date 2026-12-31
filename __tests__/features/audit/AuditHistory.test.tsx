@@ -11,7 +11,7 @@ const entry = (over: Partial<AuditEntry>): AuditEntry => ({
   table_name: 'flats',
   action: 'update',
   created_at: '2026-12-24T08:35:00Z',
-  actor_email: 'admin@example.com',
+  actor_email: 'Asha Rao',
   old_values: null,
   new_values: null,
   ...over,
@@ -76,8 +76,37 @@ describe('HistoryList', () => {
       />,
     );
     expect(screen.getByText('Flat changed')).toBeOnTheScreen();
-    expect(screen.getByText(/ Admin$| Admin\b/)).toBeOnTheScreen();
+    expect(screen.getByText(/· Asha Rao$/)).toBeOnTheScreen();
     expect(screen.getByText('Owner name: Ravi → Ravi Kumar')).toBeOnTheScreen();
+  });
+
+  it('shows "Platform Admin" as returned, and never an email', async () => {
+    await renderWithProviders(
+      <HistoryList
+        entries={[
+          entry({ id: 1, actor_email: 'Platform Admin' }),
+          entry({ id: 2, actor_email: 'someone@example.com' }),
+        ]}
+      />,
+    );
+    expect(screen.getByText(/· Platform Admin$/)).toBeOnTheScreen();
+    expect(screen.getByText(/· Name not available$/)).toBeOnTheScreen();
+    expect(screen.queryByText(/@/)).toBeNull();
+  });
+
+  it('describes a tenancy change', () => {
+    expect(
+      describeAuditEntry(
+        entry({
+          table_name: 'tenancies',
+          old_values: { email: null, payer_setting: 'tenant' },
+          new_values: { email: 'r@x.in', payer_setting: 'split' },
+        }),
+      ),
+    ).toEqual({
+      title: 'Tenancy changed',
+      changes: ['Tenant email: not set → r@x.in', 'Who pays: tenant pays all → split'],
+    });
   });
 
   it('says when there is nothing yet', async () => {

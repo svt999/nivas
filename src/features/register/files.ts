@@ -40,6 +40,11 @@ export function statusText(r: RegisterRow): string {
   return r.status ? billStatusLabel(r.status as BillStatus, r.due_paise ?? 0) : '';
 }
 
+/** "Ravi (Rented)" for a rented flat, otherwise the owner's name. */
+export function residentText(r: Pick<RegisterRow, 'owner_name' | 'tenant_name'>): string {
+  return r.tenant_name ? `${r.tenant_name} (Rented)` : (r.owner_name ?? '—');
+}
+
 export function registerHeader(meta: RegisterMeta): string[] {
   return [
     `Maintenance Register – ${meta.apartmentName} – ${meta.blockName}`,
@@ -50,7 +55,7 @@ export function registerHeader(meta: RegisterMeta): string[] {
 
 export const COLUMN_TITLES = [
   'Flat',
-  'Owner',
+  'Resident',
   'Previous reading',
   'Current reading',
   'Litres',
@@ -69,7 +74,7 @@ export function registerSheetRows(rows: RegisterRow[], meta: RegisterMeta): Cell
   const titles: Cell[] = [...COLUMN_TITLES, ...(status ? ['Payment status'] : [])];
   const body: Cell[][] = rows.map((r) => [
     r.flat_number + (r.meter_replaced ? ' (meter replaced)' : ''),
-    r.owner_name ?? '—',
+    residentText(r),
     Number(r.previous_reading),
     Number(r.current_reading),
     Number(r.litres),
@@ -115,7 +120,7 @@ export function registerPdfRows(rows: RegisterRow[]): string[][] {
   const t = registerTotals(rows);
   const body = rows.map((r) => [
     r.flat_number + (r.meter_replaced ? ' *' : ''),
-    r.owner_name ?? '—',
+    residentText(r),
     String(r.previous_reading),
     String(r.current_reading),
     formatLitres(r.litres),
@@ -169,16 +174,21 @@ async function buildPdf(rows: RegisterRow[], meta: RegisterMeta) {
   const cols = table[0]?.length ?? 1;
   const colW = width / cols;
   table.forEach((cells, i) => {
-    if (y > bottom) {
+    // The name wraps, so "(Rented)" is never cut off after a long name.
+    const lines = cells.map((c, j) => {
+      const all = doc.splitTextToSize(pdfText(c), colW - 1) as string[];
+      return j === 1 ? all : all.slice(0, 1);
+    });
+    const height = line * Math.max(...lines.map((l) => l.length));
+    if (y + height - line > bottom) {
       doc.addPage();
       y = margin + 4;
     }
     doc.setFont('helvetica', i === 0 || i === table.length - 1 ? 'bold' : 'normal');
-    cells.forEach((c, j) => {
-      const text = doc.splitTextToSize(pdfText(c), colW - 1)[0] ?? '';
-      doc.text(text, margin + j * colW, y);
+    lines.forEach((cell, j) => {
+      cell.forEach((text, k) => doc.text(text, margin + j * colW, y + k * line));
     });
-    y += line;
+    y += height;
   });
   return doc;
 }

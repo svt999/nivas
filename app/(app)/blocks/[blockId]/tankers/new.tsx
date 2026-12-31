@@ -32,11 +32,13 @@ export default function NewDeliveryScreen() {
   }));
 
   if (!canDo(access, 'tankers')) {
-    return <CenteredMessage title="No access" body="Only block admins can add deliveries." />;
+    return <CenteredMessage error title="No access" body="Only block admins can add deliveries." />;
   }
   if (prefill.isPending) return <CenteredMessage loading />;
   if (prefill.error) {
-    return <CenteredMessage title="Couldn't load defaults" body={userMessage(prefill.error)} />;
+    return (
+      <CenteredMessage error title="Couldn't load defaults" body={userMessage(prefill.error)} />
+    );
   }
 
   return (

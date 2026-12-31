@@ -10,6 +10,7 @@ import { formatPaise } from '@/lib/format';
 import { useStyles } from '@/theme/useAppTheme';
 
 import { SCREENSHOT_BUCKET, useSignedUrl, type WaitingPayment } from '../api';
+import { partyText } from '../payer';
 
 type Props = {
   item: WaitingPayment;
@@ -37,7 +38,7 @@ export function WaitingPaymentItem({ item, onVerify, onReject, verifying }: Prop
     },
     row: { flexDirection: 'row', flexWrap: 'wrap', gap: t.tokens.spacing.sm },
   }));
-  const differs = Number(item.amount_paise) !== Number(item.bill_total_paise);
+  const differs = Number(item.amount_paise) !== Number(item.party_amount_paise);
 
   return (
     <View style={s.card} testID={`waiting-${item.payment_id}`}>
@@ -45,9 +46,10 @@ export function WaitingPaymentItem({ item, onVerify, onReject, verifying }: Prop
         {item.flat_number} · {monthLabel(item.billing_month)}
       </Text>
       <Text style={s.line}>
-        Paid {formatPaise(item.amount_paise)} of {formatPaise(item.bill_total_paise)}
+        Paid {formatPaise(item.amount_paise)} of {formatPaise(item.party_amount_paise)}
       </Text>
       {differs ? <StatusChip tone="warn" label="Amount differs from the bill" /> : null}
+      <Text style={s.line}>From {partyText(item.party, item.payer_name)}</Text>
       <Text style={s.line}>Reference {item.upi_ref}</Text>
       <Text style={s.line}>Paid on {shortDate(item.paid_on)}</Text>
       {shot.data ? (

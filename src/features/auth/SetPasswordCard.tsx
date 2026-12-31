@@ -4,8 +4,9 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { DetailCard } from '@/components/DetailCard';
-import { FormError } from '@/components/FormError';
+import { AppMessage } from '@/components/AppMessage';
 import { FormField } from '@/components/FormField';
+import { useFormSubmit } from '@/components/MessageProvider';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { supabase } from '@/lib/supabase';
 
@@ -22,10 +23,16 @@ type Form = z.infer<typeof schema>;
 
 /** Lets a signed-in user set or change a password so later sign-ins are quick. */
 export function SetPasswordCard() {
-  const { control, handleSubmit, reset, formState } = useForm<Form>({
+  const {
+    control,
+    handleSubmit: submitForm,
+    reset,
+    formState,
+  } = useForm<Form>({
     resolver: zodResolver(schema),
     defaultValues: { password: '', confirm: '' },
   });
+  const handleSubmit = useFormSubmit(submitForm);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -59,7 +66,11 @@ export function SetPasswordCard() {
         autoComplete="new-password"
         secureTextEntry
       />
-      <FormError message={error ?? message} testID="password-message" />
+      <AppMessage
+        type={error ? 'error' : 'success'}
+        text={error ?? message}
+        testID="password-message"
+      />
       <PrimaryButton
         onPress={() => void onSubmit()}
         loading={formState.isSubmitting}

@@ -6,6 +6,7 @@ import { PaperProvider } from 'react-native-paper';
 import { en, registerTranslation } from 'react-native-paper-dates';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { MessageProvider } from '@/components/MessageProvider';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { queryClient } from '@/lib/queryClient';
 import { darkTheme, lightTheme } from '@/theme';
@@ -23,10 +24,12 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <PaperProvider theme={scheme === 'dark' ? darkTheme : lightTheme}>
-          <AuthProvider>
-            <StatusBar style="auto" />
-            <Slot />
-          </AuthProvider>
+          <MessageProvider>
+            <AuthProvider>
+              <StatusBar style="auto" />
+              <Slot />
+            </AuthProvider>
+          </MessageProvider>
         </PaperProvider>
       </QueryClientProvider>
     </SafeAreaProvider>

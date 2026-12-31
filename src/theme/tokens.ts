@@ -22,6 +22,9 @@ export type ColorTokens = {
   badBackground: string;
   warn: string;
   warnBackground: string;
+  /** Information messages and tags. */
+  info: string;
+  infoBackground: string;
   focus: string;
 };
 
@@ -42,6 +45,8 @@ const light: ColorTokens = {
   badBackground: '#FFE4E6',
   warn: '#B45309',
   warnBackground: '#FEF3C7',
+  info: '#0B5CFF',
+  infoBackground: '#EAF1FF',
   focus: '#7FA8FF',
 };
 
@@ -62,6 +67,8 @@ const dark: ColorTokens = {
   badBackground: '#3A1820',
   warn: '#FCD34D',
   warnBackground: '#33260C',
+  info: '#9CC2FF',
+  infoBackground: '#1B2A4A',
   focus: '#7FA8FF',
 };
 
@@ -94,6 +101,8 @@ export const size = {
   icon: 22,
   tileMin: 72,
   bottomNav: 64,
+  /** Space the top bar takes, so messages appear just below it. */
+  topBar: 72,
   progress: 8,
   border: 1.5,
   dialogList: 420,

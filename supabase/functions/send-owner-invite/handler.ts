@@ -14,7 +14,7 @@ type DbError = { code?: string; message: string } | null;
 type AuthError = { code?: string; status?: number; message: string } | null;
 
 export type InviteDeps = {
-  /** Calls public.prepare_owner_invitation as the CALLER (RLS and rights checks apply). */
+  /** Calls the prepare_*_invitation function as the CALLER (RLS and rights checks apply). */
   prepareInvitation: (
     flatId: string,
   ) => Promise<{ data: PreparedInvitation | null; error: DbError }>;
@@ -36,6 +36,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const DB_ERRORS: Record<string, number> = {
   NOT_ALLOWED: 403,
+  // Tenant invitations only (send-tenant-invite).
+  NOT_FOUND: 404,
+  TENANCY_ENDED: 409,
+  TENANT_HAS_ROLE: 409,
   NO_EMAIL: 422,
   TOO_SOON: 429,
 };
@@ -63,7 +67,7 @@ export async function handleSendOwnerInvite(
     const code = error?.message ?? 'NOT_ALLOWED';
     const status = DB_ERRORS[code];
     if (status) return { status, body: { error: code } };
-    deps.log?.('prepare_owner_invitation failed', error);
+    deps.log?.('preparing the invitation failed', error);
     return { status: 500, body: { error: 'ERROR' } };
   }
 
@@ -80,7 +84,7 @@ export async function handleSendOwnerInvite(
   }
 
   if (sendError) {
-    // The invitation row is kept: the admin can resend, and the owner can still join by signing in.
+    // The invitation row is kept: it can be sent again, and the person can still join by signing in.
     deps.log?.('invitation email failed', sendError);
     return { status: 502, body: { error: 'EMAIL_FAILED' } };
   }

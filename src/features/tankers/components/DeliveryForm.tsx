@@ -3,9 +3,10 @@ import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { View } from 'react-native';
 
-import { FormError } from '@/components/FormError';
+import { AppMessage } from '@/components/AppMessage';
 import { DateField } from '@/components/DateField';
 import { FormField } from '@/components/FormField';
+import { useFormSubmit } from '@/components/MessageProvider';
 import { PrimaryButton } from '@/components/PrimaryButton';
 
 import { deliveryFormSchema, type DeliveryFormValues } from '../schemas';
@@ -22,7 +23,12 @@ type Props = {
 /** Add-delivery form on one screen: a typical entry only needs the tanker count and vendor. */
 export function DeliveryForm({ month, defaults, onSubmit, submitting, serverError }: Props) {
   const schema = useMemo(() => deliveryFormSchema(month), [month]);
-  const { control, handleSubmit, setValue, getFieldState } = useForm<DeliveryFormValues>({
+  const {
+    control,
+    handleSubmit: submitForm,
+    setValue,
+    getFieldState,
+  } = useForm<DeliveryFormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
       date: defaults.date,
@@ -33,6 +39,7 @@ export function DeliveryForm({ month, defaults, onSubmit, submitting, serverErro
       note: '',
     },
   });
+  const handleSubmit = useFormSubmit(submitForm);
 
   // Pre-fill may load after mount; never overwrite something the admin already typed.
   useEffect(() => {
@@ -76,7 +83,7 @@ export function DeliveryForm({ month, defaults, onSubmit, submitting, serverErro
       />
       <FormField control={control} name="note" label="Note (optional)" maxLength={500} />
 
-      <FormError message={serverError} />
+      <AppMessage type="error" text={serverError} testID="server-error" />
       <PrimaryButton
         onPress={() => void handleSubmit((values) => onSubmit(values))()}
         loading={submitting}

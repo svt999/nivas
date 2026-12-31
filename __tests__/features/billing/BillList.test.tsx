@@ -39,6 +39,7 @@ describe('GenerateBar', () => {
     );
     expect(screen.getByTestId('generate-reason')).toHaveTextContent(
       "Add this month's tanker deliveries before generating bills.",
+      { exact: false },
     );
     expect(screen.getByTestId('generate')).toBeDisabled();
   });
@@ -49,6 +50,7 @@ describe('GenerateBar', () => {
     );
     expect(screen.getByTestId('generate-reason')).toHaveTextContent(
       'Enter readings for: A-2, A-3.',
+      { exact: false },
     );
     expect(screen.getByTestId('generate')).toBeDisabled();
   });

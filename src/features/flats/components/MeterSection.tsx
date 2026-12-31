@@ -2,13 +2,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
-import { HelperText, Text } from 'react-native-paper';
+import { Text } from 'react-native-paper';
 
+import { AppMessage } from '@/components/AppMessage';
 import { BigButton } from '@/components/BigButton';
 import { FormField } from '@/components/FormField';
+import { useFormSubmit } from '@/components/MessageProvider';
 import { userMessage } from '@/lib/errors';
 import { maxReading, padReading } from '@/lib/format';
-import { useStyles } from '@/theme/useAppTheme';
 
 import { meterSchema, type MeterValues } from '../schemas';
 
@@ -25,16 +26,21 @@ type Props = {
  * values are shown read-only with the reason (FR-027).
  */
 export function MeterSection({ digits, startingReading, locked, onSave, saving }: Props) {
-  const styles = useStyles((t) => ({ text: { ...t.tokens.type.body } }));
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const initial: MeterValues = {
     meterDigits: String(digits),
     startingReading: padReading(startingReading, digits),
   };
-  const { control, handleSubmit, reset, formState } = useForm<MeterValues>({
+  const {
+    control,
+    handleSubmit: submitForm,
+    reset,
+    formState,
+  } = useForm<MeterValues>({
     resolver: zodResolver(meterSchema),
     defaultValues: initial,
   });
+  const handleSubmit = useFormSubmit(submitForm);
   const typedDigits = useWatch({ control, name: 'meterDigits' });
   const hintDigits = /^[4-8]$/.test(typedDigits.trim()) ? Number(typedDigits.trim()) : null;
 
@@ -48,10 +54,11 @@ export function MeterSection({ digits, startingReading, locked, onSave, saving }
         <Text variant="bodyLarge" testID="meter-summary">
           {digits}-digit meter, starting reading {padReading(startingReading, digits)} litres
         </Text>
-        <HelperText type="info" visible style={styles.text}>
-          This meter already has readings, so its digits and starting reading can&apos;t be changed.
-          Record a meter replacement instead.
-        </HelperText>
+        <AppMessage
+          type="info"
+          closable={false}
+          text="This meter already has readings, so its digits and starting reading can't be changed. Record a meter replacement instead."
+        />
       </View>
     );
   }
@@ -97,16 +104,11 @@ export function MeterSection({ digits, startingReading, locked, onSave, saving }
       >
         Save meter
       </BigButton>
-      {message ? (
-        <HelperText
-          type={message.error ? 'error' : 'info'}
-          visible
-          style={styles.text}
-          testID="meter-message"
-        >
-          {message.text}
-        </HelperText>
-      ) : null}
+      <AppMessage
+        type={message?.error ? 'error' : 'success'}
+        text={message?.text}
+        testID="meter-message"
+      />
     </View>
   );
 }

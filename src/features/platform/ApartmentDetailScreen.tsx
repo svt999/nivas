@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { Dialog, Portal, Snackbar, Text } from 'react-native-paper';
+import { Dialog, Portal, Text } from 'react-native-paper';
 
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { DetailCard } from '@/components/DetailCard';
@@ -9,7 +9,9 @@ import { DialogButton } from '@/components/DialogButton';
 import { IconRow } from '@/components/IconRow';
 import { OutlinedButton } from '@/components/OutlinedButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { StatusChip } from '@/components/StatusChip';
+import { AppMessage } from '@/components/AppMessage';
+import { useMessages } from '@/components/MessageProvider';
+import { StatusChip, type ChipTone } from '@/components/StatusChip';
 import { useTopBar } from '@/components/TopBarContext';
 import { userMessage } from '@/lib/errors';
 import { groupIndian } from '@/lib/format';
@@ -41,10 +43,10 @@ type Modal =
   | { kind: 'reassign'; scope: 'block' | 'apartment'; scopeId: string; name: string }
   | { kind: 'confirm'; user: DirectoryUser; action: 'deactivate' | 'reactivate' | 'resend_invite' };
 
-const STATUS: Record<DirectoryUser['status'], { tone: 'ok' | 'warn' | 'bad'; label: string }> = {
+const STATUS: Record<DirectoryUser['status'], { tone: ChipTone; label: string }> = {
   active: { tone: 'ok', label: 'Active' },
   invited: { tone: 'warn', label: 'Not signed in yet' },
-  deactivated: { tone: 'bad', label: 'Deactivated' },
+  deactivated: { tone: 'neutral', label: 'Deactivated' },
 };
 
 function adminOf(detail: ApartmentDetail, blockId: string | null): DirectoryUser | undefined {
@@ -78,7 +80,7 @@ export function ApartmentDetailScreen({ apartmentId }: { apartmentId: string | u
   const startActing = useStartActing();
   const [modal, setModal] = useState<Modal | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
+  const { show } = useMessages();
   useTopBar({ title: detail.data?.apartment.name ?? 'Apartment' });
   const s = useStyles((t) => ({
     content: { padding: t.tokens.spacing.lg, gap: t.tokens.spacing.md },
@@ -88,7 +90,11 @@ export function ApartmentDetailScreen({ apartmentId }: { apartmentId: string | u
 
   if (detail.error) {
     return (
-      <CenteredMessage title="Couldn't load this apartment" body={userMessage(detail.error)} />
+      <CenteredMessage
+        error
+        title="Couldn't load this apartment"
+        body={userMessage(detail.error)}
+      />
     );
   }
   if (!detail.data) return <CenteredMessage loading />;
@@ -104,7 +110,7 @@ export function ApartmentDetailScreen({ apartmentId }: { apartmentId: string | u
     try {
       await fn();
       setModal(null);
-      setDone(message);
+      show({ type: 'success', text: message });
     } catch (e) {
       setError(userMessage(e));
     }
@@ -124,7 +130,7 @@ export function ApartmentDetailScreen({ apartmentId }: { apartmentId: string | u
       await startActing.mutateAsync(d.apartment.id);
       router.replace('/');
     } catch (e) {
-      setDone(userMessage(e));
+      show({ type: 'error', text: userMessage(e) });
     }
   };
 
@@ -134,7 +140,7 @@ export function ApartmentDetailScreen({ apartmentId }: { apartmentId: string | u
         <View style={s.chips}>
           <StatusChip tone="info" label={d.apartment.plan === 'paid' ? 'Paid plan' : 'Free plan'} />
           <StatusChip
-            tone={d.apartment.status === 'active' ? 'ok' : 'bad'}
+            tone={d.apartment.status === 'active' ? 'ok' : 'neutral'}
             label={d.apartment.status === 'active' ? 'Active' : 'Suspended'}
           />
         </View>
@@ -304,10 +310,13 @@ export function ApartmentDetailScreen({ apartmentId }: { apartmentId: string | u
                 try {
                   const emailed = await addUser.mutateAsync(v);
                   setModal(null);
-                  setDone(
+                  show(
                     emailed
-                      ? 'Invitation sent.'
-                      : "Invitation saved, but the email couldn't be sent. They can still sign in with this email.",
+                      ? { type: 'success', text: 'Invitation sent.' }
+                      : {
+                          type: 'warning',
+                          text: "Invitation saved, but the email couldn't be sent. They can still sign in with this email.",
+                        },
                   );
                 } catch (e) {
                   setError(userMessage(e));
@@ -419,11 +428,7 @@ export function ApartmentDetailScreen({ apartmentId }: { apartmentId: string | u
                       ? 'They will be able to sign in again. Add their roles again if needed.'
                       : 'They will get a new sign-in email.'}
                 </Text>
-                {error ? (
-                  <Text style={s.body} testID="confirm-error">
-                    {error}
-                  </Text>
-                ) : null}
+                <AppMessage type="error" text={error} testID="confirm-error" />
               </Dialog.Content>
               <Dialog.Actions>
                 <DialogButton onPress={close}>Cancel</DialogButton>
@@ -457,10 +462,6 @@ export function ApartmentDetailScreen({ apartmentId }: { apartmentId: string | u
           ) : null}
         </Dialog>
       </Portal>
-
-      <Snackbar visible={done !== null} onDismiss={() => setDone(null)} duration={4000}>
-        {done ?? ''}
-      </Snackbar>
     </ScrollView>
   );
 }

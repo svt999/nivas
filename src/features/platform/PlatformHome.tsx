@@ -6,7 +6,7 @@ import { Dialog, Portal, Text } from 'react-native-paper';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { DetailCard } from '@/components/DetailCard';
 import { DialogButton } from '@/components/DialogButton';
-import { FormError } from '@/components/FormError';
+import { AppMessage } from '@/components/AppMessage';
 import { IconRow } from '@/components/IconRow';
 import { OutlinedButton } from '@/components/OutlinedButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -46,7 +46,9 @@ export function PlatformHome() {
 
   const loadError = overview.error ?? apartments.error;
   if (loadError) {
-    return <CenteredMessage title="Couldn't load the dashboard" body={userMessage(loadError)} />;
+    return (
+      <CenteredMessage error title="Couldn't load the dashboard" body={userMessage(loadError)} />
+    );
   }
 
   const counts = overview.data;
@@ -123,7 +125,7 @@ export function PlatformHome() {
         Add apartment
       </PrimaryButton>
 
-      <FormError message={error} testID="status-error" />
+      <AppMessage type="error" text={error} testID="status-error" />
 
       <DetailCard title="Apartments">
         {apartments.isPending ? (
@@ -150,7 +152,7 @@ export function PlatformHome() {
                 .join(' · ')}
               chip={
                 <StatusChip
-                  tone={a.status === 'active' ? 'ok' : 'bad'}
+                  tone={a.status === 'active' ? 'ok' : 'neutral'}
                   label={a.status === 'active' ? 'Active' : 'Suspended'}
                 />
               }

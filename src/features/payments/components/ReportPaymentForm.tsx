@@ -3,9 +3,10 @@ import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { View } from 'react-native';
 
-import { FormError } from '@/components/FormError';
+import { AppMessage } from '@/components/AppMessage';
 import { DateField } from '@/components/DateField';
 import { FormField } from '@/components/FormField';
+import { useFormSubmit } from '@/components/MessageProvider';
 import { OutlinedButton } from '@/components/OutlinedButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import type { PickedPhoto } from '@/lib/photos';
@@ -34,10 +35,11 @@ export function ReportPaymentForm({
   uploadFailed,
 }: Props) {
   const schema = useMemo(() => reportPaymentSchema(today), [today]);
-  const { control, handleSubmit } = useForm<ReportPaymentValues>({
+  const { control, handleSubmit: submitForm } = useForm<ReportPaymentValues>({
     resolver: zodResolver(schema),
     defaultValues: defaults,
   });
+  const handleSubmit = useFormSubmit(submitForm);
   const [screenshot, setScreenshot] = useState<PickedPhoto | null>(null);
 
   const submit = (withShot: boolean) =>
@@ -69,7 +71,7 @@ export function ReportPaymentForm({
         onRemove={() => setScreenshot(null)}
         testID="screenshot"
       />
-      <FormError message={serverError} />
+      <AppMessage type="error" text={serverError} testID="server-error" />
       <PrimaryButton
         onPress={() => submit(true)}
         loading={submitting}

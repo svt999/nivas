@@ -3,13 +3,16 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { ScrollView, View } from 'react-native';
-import { Dialog, HelperText, Portal, Text, useTheme } from 'react-native-paper';
+import { Dialog, Portal, Text } from 'react-native-paper';
 
+import { AppMessage } from '@/components/AppMessage';
 import { DialogButton } from '@/components/DialogButton';
 import { BigButton } from '@/components/BigButton';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { DetailCard } from '@/components/DetailCard';
 import { FormField } from '@/components/FormField';
+import { useFormSubmit, type ShownMessage } from '@/components/MessageProvider';
+import { OutlinedButton } from '@/components/OutlinedButton';
 import { StatusChip } from '@/components/StatusChip';
 import { useTopBar } from '@/components/TopBarContext';
 import {
@@ -43,7 +46,6 @@ export default function FlatDetailsScreen() {
     inviteFailed?: string;
   }>();
   const router = useRouter();
-  const { colors } = useTheme();
   const styles = useStyles((t) => ({
     container: { padding: t.tokens.spacing.lg, gap: t.tokens.spacing.md },
     chips: { flexDirection: 'row', flexWrap: 'wrap' },
@@ -63,21 +65,27 @@ export default function FlatDetailsScreen() {
   const currentAdminFlat = blockFlats.data?.find((f) => f.owner_is_block_admin);
 
   // Arrives from "Save & invite" when the flat was created but the email failed.
-  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(() =>
+  const [message, setMessage] = useState<ShownMessage | null>(() =>
     inviteFailed
       ? {
           text: "The flat was saved, but the invitation email couldn't be sent. Tap Invite owner to try again.",
-          error: true,
+          type: 'warning',
         }
       : null,
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pendingReplacement, setPendingReplacement] = useState<FlatOwnerValues | null>(null);
 
-  const { control, handleSubmit, reset, formState } = useForm<FlatOwnerValues>({
+  const {
+    control,
+    handleSubmit: submitForm,
+    reset,
+    formState,
+  } = useForm<FlatOwnerValues>({
     resolver: zodResolver(flatOwnerSchema),
     defaultValues: { flatNumber: '', ownerName: '', email: '', mobile: '' },
   });
+  const handleSubmit = useFormSubmit(submitForm);
 
   const row = flat.data;
   useTopBar({ title: row ? `Flat ${row.flat_number}` : 'Flat' });
@@ -93,19 +101,22 @@ export default function FlatDetailsScreen() {
   }, [row, reset]);
 
   if (!access?.isAdmin)
-    return <CenteredMessage title="No access" body="Only block admins can open flat details." />;
+    return (
+      <CenteredMessage error title="No access" body="Only block admins can open flat details." />
+    );
   if (flat.isPending) return <CenteredMessage loading />;
   if (flat.error)
-    return <CenteredMessage title="Couldn't load this flat" body={userMessage(flat.error)} />;
-  if (!row) return <CenteredMessage title="Flat not found" body="It may have been deleted." />;
+    return <CenteredMessage error title="Couldn't load this flat" body={userMessage(flat.error)} />;
+  if (!row)
+    return <CenteredMessage error title="Flat not found" body="It may have been deleted." />;
 
   const run = async (action: () => Promise<unknown>, success: string) => {
     setMessage(null);
     try {
       await action();
-      setMessage({ text: success, error: false });
+      setMessage({ text: success, type: 'success' });
     } catch (e) {
-      setMessage({ text: userMessage(e), error: true });
+      setMessage({ text: userMessage(e), type: 'error' });
     }
   };
 
@@ -176,16 +187,7 @@ export default function FlatDetailsScreen() {
         </BigButton>
       </DetailCard>
 
-      {message ? (
-        <HelperText
-          type={message.error ? 'error' : 'info'}
-          visible
-          style={styles.message}
-          testID="flat-message"
-        >
-          {message.text}
-        </HelperText>
-      ) : null}
+      <AppMessage type={message?.type ?? 'info'} text={message?.text} testID="flat-message" />
 
       <InviteButton flatId={row.id} email={row.email} status={row.invitation_status} />
       <BlockAdminAction
@@ -198,6 +200,14 @@ export default function FlatDetailsScreen() {
         onConfirm={() => transferAdmin.mutateAsync()}
         busy={transferAdmin.isPending}
       />
+
+      <OutlinedButton
+        icon="home-account"
+        onPress={() => router.push(`/blocks/${blockId}/tenant/${row.id}`)}
+        testID="open-tenant"
+      >
+        Tenant and who pays
+      </OutlinedButton>
 
       <Text style={styles.section}>Water meter</Text>
       <DetailCard>
@@ -228,7 +238,7 @@ export default function FlatDetailsScreen() {
         {row.is_active ? 'Deactivate flat' : 'Reactivate flat'}
       </BigButton>
       {canDelete ? (
-        <BigButton mode="text" textColor={colors.error} onPress={() => setConfirmDelete(true)}>
+        <BigButton mode="text" onPress={() => setConfirmDelete(true)}>
           Delete flat
         </BigButton>
       ) : null}
@@ -258,14 +268,13 @@ export default function FlatDetailsScreen() {
           <Dialog.Actions>
             <DialogButton onPress={() => setConfirmDelete(false)}>Cancel</DialogButton>
             <DialogButton
-              textColor={colors.error}
               onPress={async () => {
                 setConfirmDelete(false);
                 try {
                   await deleteFlat.mutateAsync();
                   router.back();
                 } catch (e) {
-                  setMessage({ text: userMessage(e), error: true });
+                  setMessage({ text: userMessage(e), type: 'error' });
                 }
               }}
             >

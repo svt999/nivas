@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { View } from 'react-native';
 
-import { FormError } from '@/components/FormError';
+import { AppMessage } from '@/components/AppMessage';
 import { FormField } from '@/components/FormField';
+import { useFormSubmit } from '@/components/MessageProvider';
 import { OutlinedButton } from '@/components/OutlinedButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import type { PickedPhoto } from '@/lib/photos';
@@ -33,10 +34,11 @@ export function PaymentDetailsForm({
   serverError,
   uploadFailed,
 }: Props) {
-  const { control, handleSubmit } = useForm<PaymentDetailsValues>({
+  const { control, handleSubmit: submitForm } = useForm<PaymentDetailsValues>({
     resolver: zodResolver(paymentDetailsSchema),
     defaultValues: defaults,
   });
+  const handleSubmit = useFormSubmit(submitForm);
   const [qr, setQr] = useState<PickedPhoto | null>(null);
   const [keepExisting, setKeepExisting] = useState(!!existingQr);
 
@@ -93,7 +95,7 @@ export function PaymentDetailsForm({
         }}
         testID="qr"
       />
-      <FormError message={serverError} />
+      <AppMessage type="error" text={serverError} testID="server-error" />
       <PrimaryButton
         onPress={() => submit(true)}
         loading={submitting}

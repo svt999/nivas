@@ -73,7 +73,9 @@ export default function DashboardScreen() {
   );
 
   if (!admin) {
-    return <CenteredMessage title="No access" body="Only block admins can see the dashboard." />;
+    return (
+      <CenteredMessage error title="No access" body="Only block admins can see the dashboard." />
+    );
   }
 
   const data = summary.data;
@@ -105,7 +107,7 @@ export default function DashboardScreen() {
       {summary.isPending ? (
         <CenteredMessage loading />
       ) : summary.isError ? (
-        <CenteredMessage title="Couldn't load" body={userMessage(summary.error)} />
+        <CenteredMessage error title="Couldn't load" body={userMessage(summary.error)} />
       ) : data ? (
         <>
           <MonthDashboard summary={data} />

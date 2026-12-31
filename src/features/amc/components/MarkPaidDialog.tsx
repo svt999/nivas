@@ -4,7 +4,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { Dialog, Portal, Text } from 'react-native-paper';
 
 import { DialogButton } from '@/components/DialogButton';
-import { FormError } from '@/components/FormError';
+import { AppMessage } from '@/components/AppMessage';
 import { DateField } from '@/components/DateField';
 import { useStyles } from '@/theme/useAppTheme';
 
@@ -82,7 +82,7 @@ export function MarkPaidDialog({
               <DateField control={control} name="endDate" label="New end date" />
             </>
           ) : null}
-          <FormError message={serverError} />
+          <AppMessage type="error" text={serverError} testID="server-error" />
         </Dialog.ScrollArea>
         <Dialog.Actions>
           <DialogButton onPress={onDismiss}>Cancel</DialogButton>

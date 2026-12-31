@@ -55,7 +55,11 @@ export default function BillingScreen() {
   if (scope.loading) return <CenteredMessage loading />;
   if (!access) {
     return (
-      <CenteredMessage title="No access" body="You don't have permission to see this block." />
+      <CenteredMessage
+        error
+        title="No access"
+        body="You don't have permission to see this block."
+      />
     );
   }
   if (!isAdmin) {
@@ -70,7 +74,7 @@ export default function BillingScreen() {
   if (sheet.isPending) return <CenteredMessage loading />;
   if (sheet.error) {
     return (
-      <CenteredMessage title="Couldn't load readings" body={userMessage(sheet.error)}>
+      <CenteredMessage error title="Couldn't load readings" body={userMessage(sheet.error)}>
         <BigButton onPress={() => void sheet.refetch()}>Try again</BigButton>
       </CenteredMessage>
     );
@@ -137,7 +141,7 @@ export default function BillingScreen() {
               onGenerate={() => void onGenerate()}
             />
             {generateError ? (
-              <CenteredMessage title="Couldn't generate bills" body={generateError} />
+              <CenteredMessage error title="Couldn't generate bills" body={generateError} />
             ) : null}
             {hasBills ? (
               <OutlinedButton

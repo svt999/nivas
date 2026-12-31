@@ -6,7 +6,7 @@ import { Dialog, Portal, Text } from 'react-native-paper';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { DetailCard } from '@/components/DetailCard';
 import { DialogButton } from '@/components/DialogButton';
-import { FormError } from '@/components/FormError';
+import { AppMessage } from '@/components/AppMessage';
 import { IconRow } from '@/components/IconRow';
 import { OutlinedButton } from '@/components/OutlinedButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -45,15 +45,23 @@ export default function AmcScreen() {
   if (scope.loading || (access && contracts.isPending)) return <CenteredMessage loading />;
   if (!access) {
     return (
-      <CenteredMessage title="No access" body="You don't have permission to see this contract." />
+      <CenteredMessage
+        error
+        title="No access"
+        body="You don't have permission to see this contract."
+      />
     );
   }
   if (contracts.error) {
     return (
-      <CenteredMessage title="Couldn't load the contract" body={userMessage(contracts.error)} />
+      <CenteredMessage
+        error
+        title="Couldn't load the contract"
+        body={userMessage(contracts.error)}
+      />
     );
   }
-  if (!row) return <CenteredMessage title="Not found" body="This item no longer exists." />;
+  if (!row) return <CenteredMessage error title="Not found" body="This item no longer exists." />;
 
   if (!access.isAdmin) {
     return (
@@ -108,7 +116,7 @@ function EditAmc({ blockId, row }: { blockId: string; row: AmcRow }) {
             Mark paid
           </PrimaryButton>
         )}
-        <FormError message={serverError} />
+        <AppMessage type="error" text={serverError} testID="server-error" />
       </DetailCard>
 
       <DetailCard title="Edit contract">

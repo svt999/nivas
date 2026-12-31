@@ -42,6 +42,7 @@ export default function FlatListScreen() {
   if (!access) {
     return (
       <CenteredMessage
+        error
         title="No access"
         body="You don't have permission to see this block. Ask your apartment admin if you think this is a mistake."
       >
@@ -54,7 +55,7 @@ export default function FlatListScreen() {
   if (query.isPending) return <CenteredMessage loading />;
   if (query.error) {
     return (
-      <CenteredMessage title="Couldn't load flats" body={userMessage(query.error)}>
+      <CenteredMessage error title="Couldn't load flats" body={userMessage(query.error)}>
         <BigButton onPress={() => void query.refetch()}>Try again</BigButton>
       </CenteredMessage>
     );

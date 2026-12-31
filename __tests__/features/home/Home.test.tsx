@@ -15,7 +15,8 @@ jest.mock('@/features/home/api', () => ({
   useLatestOwnBill: () => mockLatestBill(),
 }));
 
-jest.mock('@/components/TopBarContext', () => ({ useTopBar: jest.fn() }));
+const mockTopBar = jest.fn();
+jest.mock('@/components/TopBarContext', () => ({ useTopBar: (v: unknown) => mockTopBar(v) }));
 jest.mock('@/features/auth/AuthProvider', () => ({
   useAuth: () => ({ email: 'sai.admin@example.com' }),
 }));
@@ -84,6 +85,11 @@ const payBill = (over: Record<string, unknown> = {}) => ({
   latest_reason: null,
   paid_by_cash: false,
   payments: [],
+  bill_total_paise: 299600,
+  payer: 'owner',
+  party: 'owner',
+  can_pay: true,
+  payer_name: 'Sai Kumar',
   ...over,
 });
 
@@ -127,6 +133,41 @@ describe('OwnerHome bill and pay', () => {
     mockLatestBill.mockReturnValue({ isPending: false, data: null });
     await renderWithProviders(<OwnerHome blockId="b1" flatId="f1" />);
     expect(screen.getByText('No bill has been generated yet.')).toBeOnTheScreen();
+  });
+});
+
+describe('OwnerHome for a tenant (feature 017)', () => {
+  it('greets the tenant, not the owner, and shows their part only', async () => {
+    mockPayBills.mockReturnValue({
+      data: [
+        payBill({
+          payer: 'split',
+          party: 'tenant',
+          total_paise: 199600,
+          due_paise: 199600,
+          bill_total_paise: null,
+        }),
+      ],
+    });
+    mockLatestBill.mockReturnValue({
+      isPending: false,
+      data: {
+        billing_month: '2027-03-01',
+        litres_used: 15000,
+        water_charge_paise: 199600,
+        fixed_maintenance_paise: null,
+        total_paise: 199600,
+      },
+    });
+    await renderWithProviders(<OwnerHome blockId="b1" flatId="f1" isTenant />);
+    expect(mockTopBar.mock.lastCall?.[0].greeting).not.toMatch(/Kumar|, Sai Kumar/);
+    expect(mockTopBar.mock.lastCall?.[0].greeting).toMatch(/, Sai$/);
+    expect(screen.getByText('Your part: water ₹1,996')).toBeOnTheScreen();
+    expect(screen.queryByText('Maintenance')).toBeNull();
+    expect(screen.queryByText(/2,996/)).toBeNull();
+    for (const label of ['Pay', 'Bills', 'Water', 'Expenses']) {
+      expect(screen.getByText(label)).toBeOnTheScreen();
+    }
   });
 });
 

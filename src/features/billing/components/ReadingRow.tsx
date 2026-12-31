@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { HelperText, Icon, Text, TextInput } from 'react-native-paper';
+import { Icon, Text, TextInput } from 'react-native-paper';
 
+import { FieldMessage } from '@/components/FieldMessage';
 import { BigButton } from '@/components/BigButton';
 import { DetailCard } from '@/components/DetailCard';
 import { StatusChip } from '@/components/StatusChip';
@@ -150,11 +151,7 @@ export function ReadingRow({ row, onSave, readOnly = false, enteredBy }: Props) 
             Entered by {enteredBy}
           </Text>
         ) : null}
-        {error ? (
-          <HelperText type="error" visible testID={`error-${row.flat_number}`}>
-            {error}
-          </HelperText>
-        ) : null}
+        <FieldMessage error={error} testID={`error-${row.flat_number}`} />
         {readOnly ? null : (
           <BigButton
             mode="outlined"

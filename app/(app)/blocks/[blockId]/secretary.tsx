@@ -13,6 +13,7 @@ export default function BlockSecretaryRoute() {
   if (access?.role !== 'block_admin') {
     return (
       <CenteredMessage
+        error
         title="No access"
         body="Only the block admin can choose the block secretary."
       />

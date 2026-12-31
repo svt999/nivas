@@ -7,6 +7,7 @@ import { DetailCard } from '@/components/DetailCard';
 import { useTopBar } from '@/components/TopBarContext';
 import { todayString } from '@/features/amc/term';
 import { PhotoUploadError, useMyBillPayments, useSubmitPayment } from '@/features/payments/api';
+import { paidByText } from '@/features/payments/payer';
 import { ReportPaymentForm } from '@/features/payments/components/ReportPaymentForm';
 import { useBlockAccess } from '@/features/scope/ScopeProvider';
 import { monthLabel } from '@/features/tankers/month';
@@ -33,7 +34,13 @@ export default function ReportPaymentScreen() {
   }));
 
   if (bills.isPending) return <CenteredMessage loading />;
-  if (!bill) return <CenteredMessage title="Bill not found" body="Go back and choose your bill." />;
+  if (!bill)
+    return <CenteredMessage error title="Bill not found" body="Go back and choose your bill." />;
+
+  if (!bill.can_pay)
+    return (
+      <CenteredMessage title={paidByText(bill)} body="You can see this bill, but not pay it." />
+    );
 
   const today = todayString();
   return (

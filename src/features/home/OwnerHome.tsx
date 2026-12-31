@@ -14,6 +14,7 @@ import {
   usePaymentDetails,
   usePaymentDetailsNotice,
 } from '@/features/payments/api';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { BillPaymentCard } from '@/features/payments/components/BillPaymentCard';
 import { DetailsChangedNotice } from '@/features/payments/components/DetailsChangedNotice';
 import { monthLabel } from '@/features/tankers/month';
@@ -21,21 +22,32 @@ import { formatKl, formatLitres, formatPaise } from '@/lib/format';
 import { useStyles } from '@/theme/useAppTheme';
 
 import { useLatestOwnBill, useOwnerName } from './api';
-import { firstName, greetingFor } from './greeting';
+import { firstName, greetingFor, greetingName } from './greeting';
 
 /**
  * Owner Home: greeting, each owned flat's latest bill with amount due, status and Pay via UPI,
  * four tiles and the bill lines.
  */
-export function OwnerHome({ blockId, flatId }: { blockId: string; flatId?: string }) {
+export function OwnerHome({
+  blockId,
+  flatId,
+  isTenant = false,
+}: {
+  blockId: string;
+  flatId?: string;
+  /** The person rents this flat, so the greeting never uses the owner's name. */
+  isTenant?: boolean;
+}) {
   const router = useRouter();
-  const name = useOwnerName(flatId);
-  const bill = useLatestOwnBill();
+  const { name: savedName, email } = useAuth();
+  const ownerName = useOwnerName(isTenant ? undefined : flatId);
+  const name = isTenant ? greetingName(savedName, email) : firstName(ownerName.data);
+  const bill = useLatestOwnBill(blockId, flatId);
   const payBills = useMyBillPayments(blockId);
   const details = usePaymentDetails(blockId);
   const notice = usePaymentDetailsNotice(blockId);
   const ack = useAckPaymentDetails(blockId);
-  useTopBar({ greeting: greetingFor(firstName(name.data)) });
+  useTopBar({ greeting: greetingFor(name) });
   const s = useStyles((t) => ({
     content: { padding: t.tokens.spacing.lg, gap: t.tokens.spacing.md },
     note: { ...t.tokens.type.body, color: t.tokens.colors.text },
@@ -90,11 +102,13 @@ export function OwnerHome({ blockId, flatId }: { blockId: string; flatId?: strin
             label={`Water · ${formatKl(data.litres_used)}`}
             amount={formatPaise(data.water_charge_paise)}
           />
-          <IconRow
-            icon="home-city"
-            label="Maintenance"
-            amount={formatPaise(data.fixed_maintenance_paise)}
-          />
+          {data.fixed_maintenance_paise !== null ? (
+            <IconRow
+              icon="home-city"
+              label="Maintenance"
+              amount={formatPaise(data.fixed_maintenance_paise)}
+            />
+          ) : null}
         </DetailCard>
       ) : (
         <View>

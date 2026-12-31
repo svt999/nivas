@@ -31,7 +31,7 @@ export default function PayScreen() {
 
   if (bills.isPending || details.isPending) return <CenteredMessage loading />;
   if (bills.isError)
-    return <CenteredMessage title="Couldn't load" body={userMessage(bills.error)} />;
+    return <CenteredMessage error title="Couldn't load" body={userMessage(bills.error)} />;
   if (!bills.data || bills.data.length === 0) {
     return (
       <CenteredMessage

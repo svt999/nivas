@@ -143,6 +143,7 @@ Vercel's Hobby plan is free but limited to personal, non-commercial use. For a s
    npx supabase secrets set APP_URL=https://<project>.vercel.app
    npx supabase functions deploy send-owner-invite
    npx supabase functions deploy send-staff-invite
+   npx supabase functions deploy send-tenant-invite
    npx supabase functions deploy platform-user-auth
    ```
 

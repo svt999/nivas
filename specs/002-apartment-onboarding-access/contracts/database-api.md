@@ -4,7 +4,7 @@ All RPCs are called through supabase-js `rpc()`. Errors use the existing `raise_
 
 | RPC | Caller | Input | Result / rules |
 |---|---|---|---|
-| `create_apartment(name, address)` | super admin | name 1–120 chars, address required | New apartment id; also creates the `Main` block and settings rows |
+| `create_apartment(name, address)` | super admin | name 1–120 chars, address required | New apartment id; sets the tracking start month to the current IST month and creates the `Main` block and settings rows |
 | `assign_apartment_admin(apartment_id, email)` | super admin | | Creates or replaces the pending invitation; ends the previous admin's membership when the new one claims |
 | `set_apartment_status(apartment_id, status)` | super admin | `active` or `suspended` | Audited; data untouched |
 | `platform_overview()` | super admin | | `{apartments, blocks, flats, active_users}` |

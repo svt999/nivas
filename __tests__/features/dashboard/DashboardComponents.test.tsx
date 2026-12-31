@@ -165,4 +165,24 @@ describe('StartingBalanceForm', () => {
       expect(onSubmit).toHaveBeenCalledWith({ startMonth: '2026-10', amount: '10000' }),
     );
   });
+
+  it('shows the fixed application start month and submits the carry-forward balance', async () => {
+    const onSubmit = jest.fn();
+    await renderWithProviders(
+      <StartingBalanceForm
+        defaults={{ startMonth: '2026-11', amount: '' }}
+        fixedStartMonth="2026-11"
+        onSubmit={onSubmit}
+      />,
+    );
+    expect(screen.getByTestId('fixed-start-month')).toHaveTextContent(
+      'First tracked month: 2026-11',
+    );
+    expect(screen.queryByLabelText('First month')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Balance at the start'), '-7502');
+    await fireEvent.press(screen.getByTestId('save-starting-balance'));
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith({ startMonth: '2026-11', amount: '-7502' }),
+    );
+  });
 });

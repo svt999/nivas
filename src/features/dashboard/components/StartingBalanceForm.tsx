@@ -13,13 +13,20 @@ import { startingBalanceSchema, type StartingBalanceValues } from '../schemas';
 
 type Props = {
   defaults: StartingBalanceValues;
+  fixedStartMonth?: string | null;
   onSubmit: (values: StartingBalanceValues) => Promise<void> | void;
   submitting?: boolean;
   serverError?: string | null;
 };
 
 /** The money the association already holds, and the first month the app tracks. */
-export function StartingBalanceForm({ defaults, onSubmit, submitting, serverError }: Props) {
+export function StartingBalanceForm({
+  defaults,
+  fixedStartMonth,
+  onSubmit,
+  submitting,
+  serverError,
+}: Props) {
   const { control, handleSubmit: submitForm } = useForm<StartingBalanceValues>({
     resolver: zodResolver(startingBalanceSchema),
     defaultValues: defaults,
@@ -33,13 +40,17 @@ export function StartingBalanceForm({ defaults, onSubmit, submitting, serverErro
       <Text style={s.body}>
         Enter the money the association holds at the start of the first month you track here.
       </Text>
-      <FormField
-        control={control}
-        name="startMonth"
-        label="First month"
-        hint="YYYY-MM"
-        maxLength={7}
-      />
+      {fixedStartMonth ? (
+        <Text testID="fixed-start-month">First tracked month: {fixedStartMonth}</Text>
+      ) : (
+        <FormField
+          control={control}
+          name="startMonth"
+          label="First month"
+          hint="YYYY-MM"
+          maxLength={7}
+        />
+      )}
       <FormField
         control={control}
         name="amount"

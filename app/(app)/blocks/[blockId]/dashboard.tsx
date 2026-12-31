@@ -17,6 +17,7 @@ import {
   useSaveAdjustment,
   useSetStartingBalance,
   useStartingBalance,
+  useTrackingStartMonth,
   type Adjustment,
 } from '@/features/dashboard/api';
 import { AdjustmentDialog } from '@/features/dashboard/components/AdjustmentDialog';
@@ -46,6 +47,7 @@ export default function DashboardScreen() {
   const admin = !!access?.isAdmin;
   const summary = useMonthSummary(admin ? blockId : undefined, month);
   const start = useStartingBalance(admin ? blockId : undefined);
+  const trackingStartMonth = useTrackingStartMonth(admin ? blockId : undefined);
   const adjustments = useAdjustments(admin ? blockId : undefined, month);
   const setStart = useSetStartingBalance(blockId);
   const close = useCloseMonth(blockId);
@@ -89,19 +91,31 @@ export default function DashboardScreen() {
         onNext={() => setMonth((m) => shiftMonth(m, 1))}
       />
       {start.isFetched && !start.data ? (
-        <StartingBalanceForm
-          defaults={{ startMonth: month.slice(0, 7), amount: '' }}
-          submitting={setStart.isPending}
-          serverError={error}
-          onSubmit={async (v) => {
-            setError(null);
-            try {
-              await setStart.mutateAsync(v);
-            } catch (e) {
-              setError(userMessage(e));
-            }
-          }}
-        />
+        trackingStartMonth.isError ? (
+          <CenteredMessage
+            error
+            title="Couldn't load the starting month"
+            body={userMessage(trackingStartMonth.error)}
+          />
+        ) : trackingStartMonth.isFetched ? (
+          <StartingBalanceForm
+            defaults={{
+              startMonth: trackingStartMonth.data?.slice(0, 7) ?? month.slice(0, 7),
+              amount: '',
+            }}
+            fixedStartMonth={trackingStartMonth.data?.slice(0, 7) ?? null}
+            submitting={setStart.isPending}
+            serverError={error}
+            onSubmit={async (v) => {
+              setError(null);
+              try {
+                await setStart.mutateAsync(v);
+              } catch (e) {
+                setError(userMessage(e));
+              }
+            }}
+          />
+        ) : null
       ) : null}
 
       {summary.isPending ? (

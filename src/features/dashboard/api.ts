@@ -70,6 +70,8 @@ export const dashboardKeys = {
   block: (blockId: string) => ['dashboard', blockId] as const,
   summary: (blockId: string, month: string) => ['dashboard', blockId, 'summary', month] as const,
   preview: (blockId: string, month: string) => ['dashboard', blockId, 'preview', month] as const,
+  trackingStartMonth: (blockId: string) =>
+    ['dashboard', blockId, 'tracking-start-month'] as const,
   adjustments: (blockId: string, month: string) =>
     ['dashboard', blockId, 'adjustments', month] as const,
   start: (blockId: string) => ['dashboard', blockId, 'start'] as const,
@@ -106,6 +108,19 @@ export function useStartingBalance(blockId: string | undefined) {
         await supabase.rpc('block_starting_balance', { p_block_id: blockId }),
       ) as StartingBalance[] | null;
       return rows?.[0] ?? null;
+    },
+  });
+}
+
+export function useTrackingStartMonth(blockId: string | undefined) {
+  return useQuery({
+    queryKey: dashboardKeys.trackingStartMonth(blockId ?? ''),
+    enabled: !!blockId,
+    queryFn: async () => {
+      const rows = throwIfError(
+        await supabase.rpc('block_tracking_start_month', { p_block_id: blockId }),
+      ) as { tracking_start_month: string | null }[] | null;
+      return rows?.[0]?.tracking_start_month ?? null;
     },
   });
 }
